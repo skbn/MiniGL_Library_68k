@@ -367,18 +367,30 @@ extern "C"
          * rather than expanding to GLNormal3f in the header, so the NULL guard the
          * driver carries is reachable from both linkages. */
         void (*GLNormal3fv)(GLcontext context, GLfloat *n);
+        
+        /* Slots 206-214 */
+        void (*GLGenBuffers)(GLcontext context, GLsizei n, GLuint *buffers);
+        void (*GLDeleteBuffers)(GLcontext context, GLsizei n, const GLuint *buffers);
+        GLboolean (*GLIsBuffer)(GLcontext context, GLuint buffer);
+        void (*GLBindBuffer)(GLcontext context, GLenum target, GLuint buffer);
+        void (*GLBufferData)(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
+        void (*GLBufferSubData)(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data);
+        void (*GLGetBufferParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
+        GLvoid * (*GLMapBuffer)(GLcontext context, GLenum target, GLenum access);
+        GLboolean (*GLUnmapBuffer)(GLcontext context, GLenum target);
 
-        /* slots 206-208, W3D_Query passthrough + screenmode list, void* because Warp3D types do not belong in this header */
+        /* slots 215-217, W3D_Query passthrough + screenmode list,
+         void* because Warp3D types do not belong in this header */
         LONG (*mglQuery)(GLcontext context, ULONG query, ULONG destfmt);
         void *(*mglGetScreenmodeList)(void);
         void (*mglFreeScreenmodeList)(void *list);
 
-        /* slots 209-211, driver/chip detection without a context */
+        /* slots 218-220, driver/chip detection without a context */
         LONG (*mglGetModeDriverInfo)(ULONG modeID, MGLModeDriverInfo *info);
         LONG (*mglQueryMode)(ULONG modeID, ULONG query, ULONG destfmt);
         ULONG (*mglModeTexFmt)(ULONG modeID, ULONG texfmt, ULONG destfmt);
 
-        /* slots 212-217 */
+        /* slots 221-226 */
         void (*GLGetTexParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
         void (*GLGetTexEnviv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
         void (*GLGetTexEnvfv)(GLcontext context, GLenum target, GLenum pname, GLfloat *params);
@@ -387,7 +399,7 @@ extern "C"
         void (*GLGetTexLevelParameteriv)(GLcontext context, GLenum target, GLint level, GLenum pname, GLint *params);
         void (*GLGetTexImage)(GLcontext context, GLenum target, GLint level, GLenum format, GLenum type, GLvoid *pixels);
 
-        /* slot 218 */
+        /* slot 227 */
         void (*GLDrawElementsBaseVertex)(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GLvoid *indices, GLint basevertex);
 
         /* slots 219-221 */
@@ -395,50 +407,53 @@ extern "C"
         void (*GLPushGroupMarkerEXT)(GLcontext context, GLsizei length, const GLchar *marker);
         void (*GLPopGroupMarkerEXT)(GLcontext context);
 
-        /* slots 222-225 */
+        /* slots 231-234 */
         void (*GLGenVertexArrays)(GLcontext context, GLsizei n, GLuint *ids);
         GLboolean (*GLIsVertexArray)(GLcontext context, GLuint id);
         void (*GLBindVertexArray)(GLcontext context, GLuint id);
         void (*GLDeleteVertexArrays)(GLcontext context, GLsizei n, const GLuint *ids);
 
-        /* slot 226 */
+        /* slot 235 */
         void (*GLClipControlEXT)(GLcontext context, GLenum origin, GLenum depth);
 
-        /* slots 227-230 */
+        /* slots 236-239 */
         void (*GLStencilFunc)(GLcontext context, GLenum func, GLint ref, GLuint mask);
         void (*GLStencilMask)(GLcontext context, GLuint mask);
         void (*GLStencilOp)(GLcontext context, GLenum fail, GLenum zfail, GLenum zpass);
         void (*GLClearStencil)(GLcontext context, GLint s);
 
-        /* slot 231 */
+        /* slot 240 */
         ULONG (*MGLSetTexChromaBounds)(GLcontext context, GLuint texture, ULONG rgba_lower, ULONG rgba_upper, ULONG mode);
 
-        /* slots 232-236 */
+        /* slots 241-245 */
         void (*GLLogicOp)(GLcontext context, GLenum opcode);
         void (*GLRectf)(GLcontext context, GLfloat x1, GLfloat y1, GLfloat x2, GLfloat y2);
         void (*GLTexImage1D)(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLint border, GLenum format, GLenum type, const GLvoid *pixels);
         void (*GLPushAttrib)(GLcontext context, GLbitfield mask);
         void (*GLPopAttrib)(GLcontext context);
 
-        /* slots 237-241 */
+        /* slots 246-250 */
         void (*GLRasterPos4f)(GLcontext context, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
         void (*GLPixelZoom)(GLcontext context, GLfloat xfactor, GLfloat yfactor);
         void (*GLDrawPixels)(GLcontext context, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels);
         void (*GLCopyPixels)(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei height, GLenum type);
         void (*GLBitmap)(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, const GLubyte *bitmap);
 
-        /* slot 242 */
+        /* slot 251 */
         GLint (*GLUScaleImage)(GLcontext context, GLenum format, GLint wIn, GLint hIn, GLenum typeIn, const GLvoid *dataIn, GLint wOut, GLint hOut, GLenum typeOut, GLvoid *dataOut);
 
-        /* slots 243-247 */
+        /* slots 252-256 */
         const GLubyte *(*GLUGetString)(GLenum name);
         void (*GLUOrtho2D)(GLcontext context, GLdouble left, GLdouble right, GLdouble bottom, GLdouble top);
         GLint (*GLUProject)(GLcontext context, GLdouble objX, GLdouble objY, GLdouble objZ, const GLdouble *model, const GLdouble *proj, const GLint *viewport, GLdouble *winX, GLdouble *winY, GLdouble *winZ);
         GLint (*GLUUnProject)(GLcontext context, GLdouble winX, GLdouble winY, GLdouble winZ, const GLdouble *model, const GLdouble *proj, const GLint *viewport, GLdouble *objX, GLdouble *objY, GLdouble *objZ);
         void (*GLUPickMatrix)(GLcontext context, GLdouble x, GLdouble y, GLdouble width, GLdouble height, const GLint *viewport);
 
-        /* slot 248*/
+        /* slot 257*/
         void (*GLMultiDrawElements)(GLcontext context, GLenum mode, const GLsizei *count, GLenum type, const GLvoid *const *indices, GLsizei primcount);
+
+        /* slot 258.*/
+        void (*GLLineStipple)(GLcontext context, GLint factor, GLushort pattern);
     } MGLDispatchTable;
 
     extern const MGLDispatchTable *MiniGLDispatch;
@@ -936,6 +951,106 @@ extern "C"
 
 #undef glNormal3fv
 #define glNormal3fv MGLD_glNormal3fv
+
+    /* Buffer objects (slots 206-214), GL 1.5 and ARB names*/
+    static __inline__ void MGLD_glGenBuffers(GLsizei n, GLuint *buffers)
+    {
+        MiniGLDispatch->GLGenBuffers(MGLD_CTX, n, buffers);
+    }
+
+#undef glGenBuffers
+#define glGenBuffers MGLD_glGenBuffers
+
+#undef glGenBuffersARB
+#define glGenBuffersARB MGLD_glGenBuffers
+
+    static __inline__ void MGLD_glDeleteBuffers(GLsizei n, const GLuint *buffers)
+    {
+        MiniGLDispatch->GLDeleteBuffers(MGLD_CTX, n, buffers);
+    }
+
+#undef glDeleteBuffers
+#define glDeleteBuffers MGLD_glDeleteBuffers
+
+#undef glDeleteBuffersARB
+#define glDeleteBuffersARB MGLD_glDeleteBuffers
+
+    static __inline__ GLboolean MGLD_glIsBuffer(GLuint buffer)
+    {
+        return MiniGLDispatch->GLIsBuffer(MGLD_CTX, buffer);
+    }
+
+#undef glIsBuffer
+#define glIsBuffer MGLD_glIsBuffer
+
+#undef glIsBufferARB
+#define glIsBufferARB MGLD_glIsBuffer
+
+    static __inline__ void MGLD_glBindBuffer(GLenum target, GLuint buffer)
+    {
+        MiniGLDispatch->GLBindBuffer(MGLD_CTX, target, buffer);
+    }
+
+#undef glBindBuffer
+#define glBindBuffer MGLD_glBindBuffer
+
+#undef glBindBufferARB
+#define glBindBufferARB MGLD_glBindBuffer
+
+    static __inline__ void MGLD_glBufferData(GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage)
+    {
+        MiniGLDispatch->GLBufferData(MGLD_CTX, target, size, data, usage);
+    }
+
+#undef glBufferData
+#define glBufferData MGLD_glBufferData
+
+#undef glBufferDataARB
+#define glBufferDataARB MGLD_glBufferData
+
+    static __inline__ void MGLD_glBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data)
+    {
+        MiniGLDispatch->GLBufferSubData(MGLD_CTX, target, offset, size, data);
+    }
+
+#undef glBufferSubData
+#define glBufferSubData MGLD_glBufferSubData
+
+#undef glBufferSubDataARB
+#define glBufferSubDataARB MGLD_glBufferSubData
+
+    static __inline__ void MGLD_glGetBufferParameteriv(GLenum target, GLenum pname, GLint *params)
+    {
+        MiniGLDispatch->GLGetBufferParameteriv(MGLD_CTX, target, pname, params);
+    }
+
+#undef glGetBufferParameteriv
+#define glGetBufferParameteriv MGLD_glGetBufferParameteriv
+
+#undef glGetBufferParameterivARB
+#define glGetBufferParameterivARB MGLD_glGetBufferParameteriv
+
+    static __inline__ GLvoid * MGLD_glMapBuffer(GLenum target, GLenum access)
+    {
+        return MiniGLDispatch->GLMapBuffer(MGLD_CTX, target, access);
+    }
+
+#undef glMapBuffer
+#define glMapBuffer MGLD_glMapBuffer
+
+#undef glMapBufferARB
+#define glMapBufferARB MGLD_glMapBuffer
+
+    static __inline__ GLboolean MGLD_glUnmapBuffer(GLenum target)
+    {
+        return MiniGLDispatch->GLUnmapBuffer(MGLD_CTX, target);
+    }
+
+#undef glUnmapBuffer
+#define glUnmapBuffer MGLD_glUnmapBuffer
+
+#undef glUnmapBufferARB
+#define glUnmapBufferARB MGLD_glUnmapBuffer
 
     static __inline__ void MGLD_glOrtho(GLdouble left, GLdouble right, GLdouble bottom, GLdouble top, GLdouble zNear, GLdouble zFar)
     {
@@ -1743,6 +1858,14 @@ extern "C"
 
 #undef glMultiDrawElements
 #define glMultiDrawElements MGLD_glMultiDrawElements
+
+    static __inline__ void MGLD_glLineStipple(GLint factor, GLushort pattern)
+    {
+        MiniGLDispatch->GLLineStipple(MGLD_CTX, factor, pattern);
+    }
+
+#undef glLineStipple
+#define glLineStipple MGLD_glLineStipple
 
     static __inline__ GLboolean MGLD_glIsTexture(GLuint texture)
     {

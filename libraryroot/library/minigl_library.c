@@ -33,10 +33,10 @@
 
 #define LIBNAME "minigl.library"
 #ifndef VERSION
-#define VERSION 29
+#define VERSION 30
 #endif
 #ifndef REVISION
-#define REVISION 2
+#define REVISION 0
 #endif
 
 #define MINIGL_STRINGIFY_INNER(value) #value

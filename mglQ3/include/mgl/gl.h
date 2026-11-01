@@ -48,6 +48,10 @@ extern "C"
     typedef unsigned int GLuint;
     typedef unsigned int GLboolean;
     typedef long GLsizei;
+    typedef long GLintptr;
+    typedef long GLsizeiptr;
+    typedef long GLintptrARB;
+    typedef long GLsizeiptrARB;
     typedef unsigned long GLbitfield;
     typedef float GLfloat;
     typedef double GLdouble;
@@ -412,6 +416,8 @@ extern "C"
 #define GL_TEXTURE_COORD_ARRAY_POINTER GL_TEXTURE_DOOR_ARRAY_POINTER
 #define GL_LINE_SMOOTH 0x0B20
 #define GL_LINE_STIPPLE 0x0B24
+#define GL_LINE_STIPPLE_PATTERN 0x0B25
+#define GL_LINE_STIPPLE_REPEAT 0x0B26
 #define GL_POLYGON_SMOOTH 0x0B41
 #define GL_POLYGON_STIPPLE 0x0B42
 #define GL_COLOR_MATERIAL_FACE 0x0B55
@@ -694,6 +700,7 @@ extern "C"
     // surgeon:
     void GLPointSize(GLcontext context, GLfloat size);
     void GLLineWidth(GLcontext context, GLfloat width);
+    void GLLineStipple(GLcontext context, GLint factor, GLushort pattern);
 
     void GLPopMatrix(GLcontext context);
     void GLPrioritizeTextures(GLcontext context, GLsizei n, const GLuint *textures, const GLclampf *priorities);
@@ -1085,6 +1092,10 @@ extern "C"
 #define glPolygonOffset(factor, units) GLPolygonOffset(mini_CurrentContext, factor, units)
 
 #define glPointSize(s) GLPointSize(mini_CurrentContext, s)
+
+#define glLineWidth(w) GLLineWidth(mini_CurrentContext, w)
+
+#define glLineStipple(factor, pattern) GLLineStipple(mini_CurrentContext, factor, pattern)
 
 #define glPushMatrix() GLPushMatrix(mini_CurrentContext)
 

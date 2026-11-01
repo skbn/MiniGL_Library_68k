@@ -65,8 +65,15 @@ static struct TagItem mgl_pubwintags[] __attribute__((aligned(4))) =
         {WA_DragBar, TRUE},
         {WA_DepthGadget, TRUE},
         {WA_CloseGadget, TRUE},
-        {WA_Flags, WFLG_ACTIVATE | WFLG_RMBTRAP},
-        {WA_IDCMP, IDCMP_VANILLAKEY | IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY},
+        {WA_SizeGadget, TRUE},
+        {WA_MinWidth, 64},
+        {WA_MinHeight, 64},
+        {WA_MaxWidth, (ULONG)-1},
+        {WA_MaxHeight, (ULONG)-1},
+        {WA_SimpleRefresh, TRUE},
+        {WA_NoCareRefresh, TRUE},
+        {WA_Flags, WFLG_ACTIVATE | WFLG_RMBTRAP | WFLG_SIZEBRIGHT},
+        {WA_IDCMP, IDCMP_VANILLAKEY | IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY | IDCMP_NEWSIZE},
         {TAG_DONE, 0}};
 
 struct Device *TimerBase;
@@ -250,6 +257,10 @@ static GLboolean vid_W3DDefaults(GLcontext context)
         context->StencilBits = 0;
 
     context->LogicOpOK = (W3D_Query(w3d, W3D_Q_LOGICOP, 0) != W3D_NOT_SUPPORTED);
+
+    context->HaveLineStipple = (W3D_Query(w3d, W3D_Q_DRAW_LINE_ST, w3d->format) != W3D_NOT_SUPPORTED);
+    context->HaveRectTex = (W3D_Query(w3d, W3D_Q_RECTTEXTURES, w3d->format) != W3D_NOT_SUPPORTED);
+    context->HaveWrapAsym = (W3D_Query(w3d, W3D_Q_WRAP_ASYM, w3d->format) != W3D_NOT_SUPPORTED);
 
     W3D_SetState(w3d, W3D_ZBUFFER, W3D_DISABLE);
     W3D_SetState(w3d, W3D_ZBUFFERUPDATE, W3D_ENABLE);
@@ -811,7 +822,6 @@ GLboolean MGLInitContext(GLcontext context)
     context->HintPersp = GL_DONT_CARE;
     context->HintPoint = GL_DONT_CARE;
     context->HintLine = GL_DONT_CARE;
-    context->HintPoly = GL_DONT_CARE;
     context->HintFog = GL_DONT_CARE;
     context->FixpointTrans_Hint = GL_FALSE;
     context->ZOffset = 0.0f;
@@ -888,6 +898,8 @@ GLboolean MGLInitContext(GLcontext context)
     W3D_BindTexture(w3d, 0, NULL);
 
     context->LineWidth = 1.0f;
+    context->LineStippleFactor = 1;
+    context->LineStipplePattern = 0xFFFF;
     context->MinTriArea = 0.5f;
     context->CurrentPointSize = 1.0f;
 
@@ -1055,6 +1067,91 @@ void *MGLCreateContextFromBitMap(struct BitMap *bitmap)
     W3D_SetScissor(context->w3dContext, &full);
 
     return vid_FinishCreate(context, 0, 0, w, h);
+}
+
+GLboolean MGLResizeContext(GLcontext context, GLsizei width, GLsizei height)
+{
+    struct BitMap *newbm;
+    struct BitMap *friendbm;
+    W3D_Scissor full;
+    LONG depth;
+    int nw;
+    int nh;
+
+    if (!context || !context->w3dContext || !context->w3dWindow || !context->w3dBitMap)
+        return GL_FALSE;
+
+    if (context->externalBitMap || context->w3dLocked)
+        return GL_FALSE;
+
+    if (width <= 0 || height <= 0)
+        return GL_FALSE;
+
+    if (!context->externalWindow)
+    {
+        const int iw = context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight;
+        const int ih = context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom;
+
+        if ((int)width != iw || (int)height != ih)
+            SizeWindow(context->w3dWindow, (int)width - iw, (int)height - ih);
+
+        nw = (int)width;
+        nh = (int)height;
+    }
+    else
+    {
+        nw = context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight;
+        nh = context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom;
+    }
+
+    if (nw <= 0 || nh <= 0)
+        return GL_FALSE;
+
+    if (nw == (int)GetBitMapAttr(context->w3dBitMap, BMA_WIDTH) && nh == (int)GetBitMapAttr(context->w3dBitMap, BMA_HEIGHT))
+        return GL_TRUE;
+
+    friendbm = context->w3dWindow->RPort->BitMap;
+    depth = context->w3dScreen ? (LONG)GetBitMapAttr(context->w3dScreen->RastPort.BitMap, BMA_DEPTH) : (LONG)GetBitMapAttr(friendbm, BMA_DEPTH);
+
+    newbm = AllocBitMap((ULONG)nw, (ULONG)nh, (ULONG)depth, BMF_MINPLANES | BMF_DISPLAYABLE, friendbm);
+
+    if (!newbm)
+        newbm = AllocBitMap((ULONG)nw, (ULONG)nh, (ULONG)depth, BMF_MINPLANES, friendbm);
+
+    if (!newbm)
+        return GL_FALSE;
+
+    full.left = 0;
+    full.top = 0;
+    full.width = nw;
+    full.height = nh;
+
+    if (W3D_SetDrawRegion(context->w3dContext, newbm, 0, &full) != W3D_SUCCESS)
+    {
+        FreeBitMap(newbm);
+        return GL_FALSE;
+    }
+
+    W3D_FreeZBuffer(context->w3dContext);
+
+    if (context->StencilBits)
+        W3D_FreeStencilBuffer(context->w3dContext);
+
+    FreeBitMap(context->w3dBitMap);
+
+    context->w3dBitMap = newbm;
+    context->w3dRastPort->BitMap = newbm;
+
+    if (W3D_AllocZBuffer(context->w3dContext) != W3D_SUCCESS)
+        return GL_FALSE;
+
+    if (context->StencilBits && W3D_AllocStencilBuffer(context->w3dContext) != W3D_SUCCESS)
+        context->StencilBits = 0;
+
+    if (context->Scissor_State)
+        W3D_SetScissor(context->w3dContext, &context->scissor);
+
+    return GL_TRUE;
 }
 
 void MGLDeleteContext(GLcontext context)
@@ -1458,9 +1555,30 @@ void MGLSwitchDisplay(GLcontext context)
     else
     {
         // windowed, present the offscreen bitmap
+        struct Task *me = NULL;
+        BYTE pri = 0;
+
         W3D_WaitIdle(context->w3dContext);
 
-        BltBitMapRastPort(context->w3dBitMap, 0, 0, context->w3dWindow->RPort, context->w3dWindow->BorderLeft, context->w3dWindow->BorderTop, context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight, context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom, MGL_MIN_COPY);
+        if (context->DoSync)
+        {
+            me = FindTask(NULL);
+            pri = me->tc_Node.ln_Pri;
+
+            if (pri < 10)
+                SetTaskPri(me, 10);
+
+            WaitTOF();
+        }
+
+        // a GimmeZeroZero window's RPort origin is already the inner area
+        if (context->w3dWindow->Flags & WFLG_GIMMEZEROZERO)
+            ClipBlit(context->w3dRastPort, 0, 0, context->w3dWindow->RPort, 0, 0, context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight, context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom, MGL_MIN_COPY);
+        else
+            ClipBlit(context->w3dRastPort, 0, 0, context->w3dWindow->RPort, context->w3dWindow->BorderLeft, context->w3dWindow->BorderTop, context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight, context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom, MGL_MIN_COPY);
+
+        if (context->DoSync && pri < 10)
+            SetTaskPri(me, pri);
     }
 }
 
@@ -1595,8 +1713,42 @@ void MGLSetState(GLcontext context, GLenum cap, GLboolean flag)
 
     case GL_POINT_SMOOTH:
         context->PointSmooth_State = flag;
+        break;
 
-        W3D_SetState(context->w3dContext, W3D_ANTI_POINT, ed);
+    case GL_LINE_STIPPLE:
+        context->LineStipple_State = flag;
+        break;
+
+    case GL_LINE_SMOOTH:
+        context->LineSmooth_State = flag;
+        break;
+
+    case GL_COLOR_SUM:
+        context->ColorSum_State = flag;
+        break;
+
+    case GL_AUTO_NORMAL:
+        context->AutoNormal_State = flag;
+        break;
+
+    case GL_POLYGON_STIPPLE:
+        context->PolygonStipple_State = flag;
+        break;
+
+    case GL_INDEX_LOGIC_OP:
+        context->IndexLogicOp_State = flag;
+        break;
+
+    case GL_TEXTURE_1D:
+        context->Texture1D_State = flag;
+        break;
+
+    case GL_TEXTURE_GEN_R:
+        context->TextureGenR_State = flag;
+        break;
+
+    case GL_TEXTURE_GEN_Q:
+        context->TextureGenQ_State = flag;
         break;
 
     case MGL_PERSPECTIVE_MAPPING:

@@ -18,8 +18,8 @@ BUILD_MAKEFILES := $(filter %.gcc,$(MAKEFILE_LIST))
 VARIANT ?= stock
 FAST_MATH ?= 0
 
-LIB_VER ?= 29
-LIB_REV ?= 2
+LIB_VER ?= 30
+LIB_REV ?= 0
 
 ifeq ($(FAST_MATH),0)
 MATH_FLAGS := -fno-fast-math

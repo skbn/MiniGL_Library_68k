@@ -28,8 +28,7 @@ BOOL MiniGLOpen(void)
         return 0;
     }
 
-    // accept foreign MiniGL tables covering the published-V23 prefix
-    if (dispatch->structSize < offsetof(MGLDispatchTable, GLLineWidth))
+    if (dispatch->abiVersion != MINIGL_DISPATCH_ABI_VERSION || dispatch->structSize < sizeof(MGLDispatchTable) || !dispatch->currentContext)
     {
         CloseLibrary(MiniGLBase);
         MiniGLBase = 0;

@@ -14,6 +14,11 @@ static GLuint d_flatvar;
 static GLuint d_flatvalid;
 static W3D_Color d_flatlast;
 
+static int d_byv(GLcontext context)
+{
+    return context->LineWidth != 1.0f || (context->LineStipple_State && context->HaveLineStipple);
+}
+
 // push one prim's provoking color, skip when the driver already has it
 static void d_flatcol(GLcontext context, GLuint prov)
 {
@@ -839,7 +844,7 @@ static void d_clip_emit(GLcontext context, ULONG prim, const UWORD *in, GLuint n
         if (prim == W3D_PRIMITIVE_LINELOOP)
         {
             for (i = 0; i < m; i++)
-                d_flatseg(context, out[i], out[i + 1 == m ? 0 : i + 1], context->LineWidth != 1.0f);
+                d_flatseg(context, out[i], out[i + 1 == m ? 0 : i + 1], d_byv(context));
 
             return;
         }
@@ -894,9 +899,9 @@ static void d_line_byv(GLcontext context, const MGLVertex *a, const MGLVertex *b
     l.v2 = b->v;
     l.tex = context->w3dTexBuffer[context->CurrentBinding];
     l.linewidth = context->LineWidth;
-    l.st_enable = W3D_FALSE;
-    l.st_pattern = 0;
-    l.st_factor = 1;
+    l.st_enable = context->LineStipple_State && context->HaveLineStipple;
+    l.st_pattern = context->LineStipplePattern;
+    l.st_factor = context->LineStippleFactor;
 
     W3D_DrawLine(context->w3dContext, &l);
 }
@@ -992,7 +997,7 @@ static void d_outline(GLcontext context, ULONG eprim, const UWORD *in, GLuint n,
         else
         {
             for (i = 0; i < n; i++)
-                d_flatseg(context, in[i], in[i + 1 == n ? 0 : i + 1], context->LineWidth != 1.0f);
+                d_flatseg(context, in[i], in[i + 1 == n ? 0 : i + 1], d_byv(context));
         }
 
         return;
@@ -1019,7 +1024,7 @@ static void d_outline(GLcontext context, ULONG eprim, const UWORD *in, GLuint n,
         return;
     }
 
-    if (context->LineWidth != 1.0f)
+    if (d_byv(context))
     {
         for (i = 0; i < n; i++)
             d_line_byv(context, &vb[in[i]], &vb[in[i + 1 == n ? 0 : i + 1]]);
@@ -1158,7 +1163,7 @@ static void d_emit_tris(GLcontext context, const UWORD *in, GLuint n, GLuint ora
             l[1] = (UWORD)b;
             l[2] = (UWORD)d;
 
-            if (!d_flatvar && eprim == W3D_PRIMITIVE_LINES && context->LineWidth == 1.0f)
+            if (!d_flatvar && eprim == W3D_PRIMITIVE_LINES && !d_byv(context))
                 W3D_DrawElements(context->w3dContext, cprim, W3D_INDEX_UWORD, 3, l);
             else
                 d_outline(context, eprim, l, 3, eb, &epos);
@@ -1223,7 +1228,7 @@ static void d_emit_tstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
             l[1] = (UWORD)b;
             l[2] = (UWORD)d;
 
-            if (!d_flatvar && context->LineWidth == 1.0f)
+            if (!d_flatvar && !d_byv(context))
                 W3D_DrawElements(context->w3dContext, cprim, W3D_INDEX_UWORD, 3, l);
             else
                 d_outline(context, eprim, l, 3, eb, &epos);
@@ -1289,7 +1294,7 @@ static void d_emit_fan(GLcontext context, const UWORD *in, GLuint n, GLuint oral
             l[1] = (UWORD)b;
             l[2] = (UWORD)d;
 
-            if (!d_flatvar && context->LineWidth == 1.0f)
+            if (!d_flatvar && !d_byv(context))
                 W3D_DrawElements(context->w3dContext, cprim, W3D_INDEX_UWORD, 3, l);
             else
                 d_outline(context, eprim, l, 3, eb, &epos);
@@ -1365,7 +1370,7 @@ static void d_emit_quads(GLcontext context, const UWORD *in, GLuint n, GLuint or
         {
             if (!cull || !d_backface(context, q0, q1, q2))
             {
-                if (!d_flatvar && eprim == W3D_PRIMITIVE_LINES && context->LineWidth == 1.0f)
+                if (!d_flatvar && eprim == W3D_PRIMITIVE_LINES && !d_byv(context))
                     W3D_DrawElements(context->w3dContext, cprim, W3D_INDEX_UWORD, 4, l);
                 else
                     d_outline(context, eprim, l, 4, eb, &epos);
@@ -1471,7 +1476,7 @@ static void d_emit_qstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
 
                     next = i + 4;
                 }
-                else if (!d_flatvar && context->LineWidth == 1.0f)
+                else if (!d_flatvar && !d_byv(context))
                     W3D_DrawElements(context->w3dContext, cprim, W3D_INDEX_UWORD, 4, l);
                 else
                     d_outline(context, eprim, l, 4, eb, &epos);
@@ -1679,7 +1684,7 @@ static void d_segemit(GLcontext context, GLuint a, GLuint b, int byv, ULONG cmas
 static void d_emit_lines(GLcontext context, const UWORD *in, GLuint n, GLuint orall)
 {
     const ULONG cmask = context->ClipFlags;
-    const int byv = context->LineWidth != 1.0f;
+    const int byv = d_byv(context);
     UWORD *eb = context->ClipIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
@@ -1704,7 +1709,7 @@ static void d_emit_lines(GLcontext context, const UWORD *in, GLuint n, GLuint or
 static void d_emit_lstrip(GLcontext context, const UWORD *in, GLuint n, GLuint orall)
 {
     const ULONG cmask = context->ClipFlags;
-    const int byv = context->LineWidth != 1.0f;
+    const int byv = d_byv(context);
     UWORD *eb = context->ClipIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
@@ -1727,7 +1732,7 @@ static void d_emit_lstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
 static void d_emit_lloop(GLcontext context, const UWORD *in, GLuint n, GLuint orall, GLboolean final)
 {
     const ULONG cmask = context->ClipFlags;
-    const int byv = context->LineWidth != 1.0f;
+    const int byv = d_byv(context);
     UWORD *eb = context->ClipIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
@@ -2000,7 +2005,12 @@ void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final
         d_texgen(context, vb + i0, xhi - i0);
 
     if (context->Lighting_State)
+    {
         lspec = d_light(context, i0, xhi);
+
+        if (!context->ColorSum_State)
+            lspec = 0;
+    }
 
     if (!(context->CombinedMatrix.flags & MGLMAT_IDENTITY))
     {

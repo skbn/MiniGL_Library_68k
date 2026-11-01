@@ -230,6 +230,10 @@ void GLPushAttrib(GLcontext context, GLbitfield mask)
     a->cullFace = context->CurrentCullFace;
     a->pointSize = context->CurrentPointSize;
     a->lineWidth = context->LineWidth;
+    a->en_linestipple = context->LineStipple_State;
+    a->en_linesmooth = context->LineSmooth_State;
+    a->lineStippleFactor = context->LineStippleFactor;
+    a->lineStipplePattern = context->LineStipplePattern;
     a->clearColor = context->ClearColor;
     a->curColor[0] = context->CurrentColor.r;
     a->curColor[1] = context->CurrentColor.g;
@@ -257,6 +261,14 @@ void GLPushAttrib(GLcontext context, GLbitfield mask)
 
     a->material[0] = context->Material[0];
     a->material[1] = context->Material[1];
+
+    a->en_colorsum = context->ColorSum_State;
+    a->en_autonormal = context->AutoNormal_State;
+    a->en_polystipple = context->PolygonStipple_State;
+    a->en_indexlogic = context->IndexLogicOp_State;
+    a->en_tex1d = context->Texture1D_State;
+    a->en_texgen_r = context->TextureGenR_State;
+    a->en_texgen_q = context->TextureGenQ_State;
 }
 
 void GLPopAttrib(GLcontext context)
@@ -297,6 +309,7 @@ void GLPopAttrib(GLcontext context)
         MGLSetState(context, GL_BLEND, a->en_blend);
         MGLSetState(context, GL_DITHER, a->en_dither);
         MGLSetState(context, GL_COLOR_LOGIC_OP, a->en_logic);
+        MGLSetState(context, GL_INDEX_LOGIC_OP, a->en_indexlogic);
     }
 
     if (m & GL_DEPTH_BUFFER_BIT)
@@ -344,6 +357,7 @@ void GLPopAttrib(GLcontext context)
 
         GLPolygonMode(context, GL_FRONT_AND_BACK, (GLenum)a->polyMode);
         MGLSetState(context, GL_POLYGON_OFFSET_FILL, a->en_zoff);
+        MGLSetState(context, GL_POLYGON_STIPPLE, a->en_polystipple);
     }
 
     if (m & GL_POINT_BIT)
@@ -353,7 +367,12 @@ void GLPopAttrib(GLcontext context)
     }
 
     if (m & GL_LINE_BIT)
+    {
         GLLineWidth(context, a->lineWidth);
+        GLLineStipple(context, a->lineStippleFactor, a->lineStipplePattern);
+        MGLSetState(context, GL_LINE_STIPPLE, a->en_linestipple);
+        MGLSetState(context, GL_LINE_SMOOTH, a->en_linesmooth);
+    }
 
     if (m & GL_CURRENT_BIT)
         GLColor4f(context, a->curColor[0], a->curColor[1], a->curColor[2], a->curColor[3]);
@@ -390,6 +409,9 @@ void GLPopAttrib(GLcontext context)
 
         MGLSetState(context, GL_TEXTURE_GEN_S, a->en_texgen_s);
         MGLSetState(context, GL_TEXTURE_GEN_T, a->en_texgen_t);
+        MGLSetState(context, GL_TEXTURE_GEN_R, a->en_texgen_r);
+        MGLSetState(context, GL_TEXTURE_GEN_Q, a->en_texgen_q);
+        MGLSetState(context, GL_TEXTURE_1D, a->en_tex1d);
     }
 
     if (m & GL_LIGHTING_BIT)
@@ -411,7 +433,11 @@ void GLPopAttrib(GLcontext context)
         MGLSetState(context, GL_COLOR_MATERIAL, a->en_colormat);
         MGLSetState(context, GL_NORMALIZE, a->en_normalize);
         MGLSetState(context, GL_RESCALE_NORMAL, a->en_rescale);
+        MGLSetState(context, GL_COLOR_SUM, a->en_colorsum);
     }
+
+    if (m & GL_EVAL_BIT)
+        MGLSetState(context, GL_AUTO_NORMAL, a->en_autonormal);
 }
 
 void GLDrawBuffer(GLcontext context, GLenum mode)
@@ -511,17 +537,24 @@ static GLint mgl_cap_state(GLcontext context, GLenum cap)
         return context->Normalize_State;
     case GL_RESCALE_NORMAL:
         return context->Rescale_State;
-    case GL_COLOR_SUM:
-    case GL_AUTO_NORMAL:
-    case GL_LINE_SMOOTH:
-    case GL_POLYGON_SMOOTH:
     case GL_LINE_STIPPLE:
+        return context->LineStipple_State;
+    case GL_LINE_SMOOTH:
+        return context->LineSmooth_State;
+    case GL_COLOR_SUM:
+        return context->ColorSum_State;
+    case GL_AUTO_NORMAL:
+        return context->AutoNormal_State;
     case GL_POLYGON_STIPPLE:
+        return context->PolygonStipple_State;
     case GL_INDEX_LOGIC_OP:
+        return context->IndexLogicOp_State;
     case GL_TEXTURE_1D:
+        return context->Texture1D_State;
     case GL_TEXTURE_GEN_R:
+        return context->TextureGenR_State;
     case GL_TEXTURE_GEN_Q:
-        return 0;
+        return context->TextureGenQ_State;
     }
 
     return -1;
@@ -704,10 +737,6 @@ static GLint mgl_get_params(GLcontext context, GLenum pname, GLfloat *out)
         out[0] = (GLfloat)context->HintLine;
         return 1;
 
-    case GL_POLYGON_SMOOTH_HINT:
-        out[0] = (GLfloat)context->HintPoly;
-        return 1;
-
     case GL_FOG_HINT:
         out[0] = (GLfloat)context->HintFog;
         return 1;
@@ -718,6 +747,14 @@ static GLint mgl_get_params(GLcontext context, GLenum pname, GLfloat *out)
 
     case GL_LINE_WIDTH:
         out[0] = context->LineWidth;
+        return 1;
+
+    case GL_LINE_STIPPLE_PATTERN:
+        out[0] = (GLfloat)context->LineStipplePattern;
+        return 1;
+
+    case GL_LINE_STIPPLE_REPEAT:
+        out[0] = (GLfloat)context->LineStippleFactor;
         return 1;
 
     case GL_MODELVIEW_MATRIX:
@@ -1174,10 +1211,6 @@ void GLHint(GLcontext context, GLenum target, GLenum mode)
         wmode = W3D_H_ANTIALIASING;
         shadow = &context->HintLine;
         break;
-    case GL_POLYGON_SMOOTH_HINT:
-        wmode = W3D_H_ANTIALIASING;
-        shadow = &context->HintPoly;
-        break;
     case GL_FOG_HINT:
         wmode = W3D_H_FOGGING;
         shadow = &context->HintFog;
@@ -1309,10 +1342,37 @@ static void mgl_pack_row(UBYTE *dst, const UBYTE *src, GLenum format, GLint n)
     }
 }
 
+// packs one RGBA8 row into 16bpp pixels, honoring PACK_SWAP_BYTES
+static void mgl_pack_row16(int sid, int swap, const UBYTE *src, UBYTE *dst, GLint n)
+{
+    GLint i;
+
+    for (i = 0; i < n; i++, src += 4, dst += 2)
+        tex_sencode(dst, sid, swap, src);
+}
+
+// maps the transfer type to a packed src id, -1 for plain ubyte
+static int mgl_packed_sid(GLcontext context, GLenum type)
+{
+    switch (type)
+    {
+    case GL_UNSIGNED_BYTE:
+        return -1;
+    case MGL_UNSIGNED_SHORT_5_6_5:
+        return SRC_RGB565;
+    case MGL_UNSIGNED_SHORT_4_4_4_4:
+        return SRC_ARGB4;
+    default:
+        mgl_error(context, GL_INVALID_ENUM);
+        return -2;
+    }
+}
+
 // rows outside the window are left unwritten, same as spec-undefined pixels
 void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
 {
     W3D_Context *w3d = context->w3dContext;
+    const GLint sid = mgl_packed_sid(context, type);
     GLint bpp;
     GLint cx0;
     GLint cw;
@@ -1320,11 +1380,8 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
     GLint r;
     UBYTE *dst = (UBYTE *)pixels;
 
-    if (type != GL_UNSIGNED_BYTE)
-    {
-        mgl_error(context, GL_INVALID_ENUM);
+    if (sid == -2)
         return;
-    }
 
     switch (format)
     {
@@ -1353,6 +1410,18 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
     default:
         mgl_error(context, GL_INVALID_ENUM);
         return;
+    }
+
+    // packed types only pair with the matching full-pixel format
+    if (sid >= 0)
+    {
+        if ((sid == SRC_RGB565 && format != GL_RGB) || (sid == SRC_ARGB4 && format != GL_RGBA))
+        {
+            mgl_error(context, GL_INVALID_OPERATION);
+            return;
+        }
+
+        bpp = 2;
     }
 
     if (width < 0 || height < 0)
@@ -1509,7 +1578,10 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
             scr[i * 4 + 3] = w3d->destalpha ? a : 255;
         }
 
-        mgl_pack_row(dst + r * stride + (cx0 - x) * bpp, scr, format, cw);
+        if (sid >= 0)
+            mgl_pack_row16(sid, context->CurPackSwapBytes != 0, scr, dst + r * stride + (cx0 - x) * bpp, cw);
+        else
+            mgl_pack_row(dst + r * stride + (cx0 - x) * bpp, scr, format, cw);
     }
 
     if (locked)
@@ -1581,15 +1653,20 @@ static MGLspecial vid_specialkey(UWORD code)
 
 void MGLMainLoop(GLcontext context)
 {
-    struct Window *win = context->w3dWindow;
+    struct Window *win;
     struct IntuiMessage *msg;
     GLbitfield buttons = 0;
     ULONG wantsig;
 
+    if (!context)
+        return;
+
+    win = context->w3dWindow;
+
     if (!win || !win->UserPort)
         return;
 
-    ModifyIDCMP(win, IDCMP_VANILLAKEY | IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY);
+    ModifyIDCMP(win, IDCMP_VANILLAKEY | IDCMP_CLOSEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY | IDCMP_NEWSIZE);
 
     wantsig = 1L << win->UserPort->mp_SigBit;
     context->Running = GL_TRUE;
@@ -1659,6 +1736,16 @@ void MGLMainLoop(GLcontext context)
                     context->MouseHandler((GLint)mx, (GLint)my, buttons);
 
                 break;
+            case IDCMP_NEWSIZE:
+            {
+                const GLsizei w = win->Width - win->BorderLeft - win->BorderRight;
+                const GLsizei h = win->Height - win->BorderTop - win->BorderBottom;
+
+                if (w > 0 && h > 0 && MGLResizeContext(context, w, h) != GL_FALSE)
+                    GLViewport(context, 0, 0, w, h);
+
+                break;
+            }
             case IDCMP_CLOSEWINDOW:
                 context->Running = GL_FALSE;
                 break;
@@ -1688,6 +1775,17 @@ void GLLineWidth(GLcontext context, GLfloat width)
     context->LineWidth = width;
 }
 
+void GLLineStipple(GLcontext context, GLint factor, GLushort pattern)
+{
+    if (factor < 1)
+        factor = 1;
+    else if (factor > 256)
+        factor = 256;
+
+    context->LineStippleFactor = factor;
+    context->LineStipplePattern = pattern;
+}
+
 static void mgl_marker(GLcontext context, GLsizei length, const GLchar *marker)
 {
     GLsizei n;
@@ -1704,9 +1802,48 @@ static void mgl_marker(GLcontext context, GLsizei length, const GLchar *marker)
     context->DebugMarker[n] = 0;
 }
 
+// appends one line to the PROGDIR marker log, silent on any failure
+static void mgl_marker_log(const char *tag, const GLchar *marker, GLsizei n)
+{
+    static const char nl = '\n';
+    BPTR f = Open((CONST_STRPTR) "PROGDIR:mgl_markers.log", MODE_READWRITE);
+
+    if (f)
+    {
+        if (Seek(f, 0, OFFSET_END) == -1)
+        {
+            Close(f);
+            return;
+        }
+    }
+    else
+    {
+        f = Open((CONST_STRPTR) "PROGDIR:mgl_markers.log", MODE_NEWFILE);
+    }
+
+    if (!f)
+        return;
+
+    Write(f, (CONST_STRPTR)tag, (LONG)strlen(tag));
+
+    if (marker && n > 0)
+        Write(f, (CONST_STRPTR)marker, n);
+
+    Write(f, (CONST_STRPTR)&nl, 1);
+    Close(f);
+}
+
 void GLInsertEventMarkerEXT(GLcontext context, GLsizei length, const GLchar *marker)
 {
     mgl_marker(context, length, marker);
+
+    if (marker)
+    {
+        if (length < 0)
+            length = (GLsizei)strlen(marker);
+
+        mgl_marker_log("M: ", marker, length);
+    }
 }
 
 void GLPushGroupMarkerEXT(GLcontext context, GLsizei length, const GLchar *marker)
@@ -1714,12 +1851,24 @@ void GLPushGroupMarkerEXT(GLcontext context, GLsizei length, const GLchar *marke
     context->DebugMarkerDepth++;
 
     mgl_marker(context, length, marker);
+
+    if (marker)
+    {
+        if (length < 0)
+            length = (GLsizei)strlen(marker);
+
+        mgl_marker_log("P: ", marker, length);
+    }
 }
 
 void GLPopGroupMarkerEXT(GLcontext context)
 {
     if (context->DebugMarkerDepth)
+    {
         context->DebugMarkerDepth--;
+
+        mgl_marker_log("p: ", NULL, 0);
+    }
 }
 
 void GLClipControlEXT(GLcontext context, GLenum origin, GLenum depth)
@@ -1918,6 +2067,40 @@ static void px_blit(GLcontext context, GLint kind, const GLvoid *src, GLint sw, 
         return;
     }
 
+    // one-call driver stencil blit unscaled, unflipped, fully on-screen rect
+    if (kind == 2 && idw && idh && !flipx && !flipy && rx >= 0 && ry >= dh - 1 && rx + dw <= (GLint)w3d->width && ry < (GLint)w3d->height)
+    {
+        UBYTE *sbuf = malloc((size_t)dw * dh);
+
+        if (sbuf)
+        {
+            GLint i;
+
+            for (i = 0; i < dh; i++)
+            {
+                const ULONG *sline = (const ULONG *)src + i * sw;
+                UBYTE *dline = sbuf + (dh - 1 - i) * dw;
+                GLint j;
+
+                for (j = 0; j < dw; j++)
+                    dline[j] = (UBYTE)sline[j];
+            }
+
+            if (W3D_FillStencilBuffer(w3d, (ULONG)rx, (ULONG)(ry - dh + 1), (ULONG)dw, (ULONG)dh, 8, sbuf) == W3D_SUCCESS)
+            {
+                free(sbuf);
+
+                if (!locked)
+                    W3D_UnLockHardware(w3d);
+
+                free(row);
+                return;
+            }
+
+            free(sbuf);
+        }
+    }
+
     if (kind == 0)
     {
         InitRastPort(&rp);
@@ -2001,7 +2184,12 @@ static void px_blit(GLcontext context, GLint kind, const GLvoid *src, GLint sw, 
         }
     }
 
-    if (!locked)
+    if (kind == 0)
+    {
+        if (locked)
+            context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+    }
+    else if (!locked)
         W3D_UnLockHardware(w3d);
 
     free(row);
@@ -2087,10 +2275,20 @@ static void px_conv(GLenum format, const UBYTE *src, GLvoid *dst, GLint w)
     }
 }
 
+// decodes one 16bpp packed row into RGBA8 for the blit path
+static void px_unpack_row16(int sid, int swap, const UBYTE *src, UBYTE *dst, GLint w)
+{
+    GLint i;
+
+    for (i = 0; i < w; i++, src += 2, dst += 4)
+        tex_decode(src, sid, swap, dst);
+}
+
 void GLDrawPixels(GLcontext context, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
 {
     W3D_Context *w3d = context->w3dContext;
     const GLint ualign = context->UnpackAlign > 0 ? context->UnpackAlign : 1;
+    const GLint sid = mgl_packed_sid(context, type);
     GLint bpp;
     GLint kind;
     GLvoid *img;
@@ -2100,11 +2298,8 @@ void GLDrawPixels(GLcontext context, GLsizei width, GLsizei height, GLenum forma
     GLint stride;
     GLint rowsz;
 
-    if (type != GL_UNSIGNED_BYTE)
-    {
-        mgl_error(context, GL_INVALID_ENUM);
+    if (sid == -2)
         return;
-    }
 
     switch (format)
     {
@@ -2139,6 +2334,18 @@ void GLDrawPixels(GLcontext context, GLsizei width, GLsizei height, GLenum forma
     default:
         mgl_error(context, GL_INVALID_ENUM);
         return;
+    }
+
+    // packed types only pair with the matching full-pixel format
+    if (sid >= 0)
+    {
+        if ((sid == SRC_RGB565 && format != GL_RGB) || (sid == SRC_ARGB4 && format != GL_RGBA))
+        {
+            mgl_error(context, GL_INVALID_OPERATION);
+            return;
+        }
+
+        bpp = 2;
     }
 
     if (width < 0 || height < 0)
@@ -2176,8 +2383,18 @@ void GLDrawPixels(GLcontext context, GLsizei width, GLsizei height, GLenum forma
         return;
     }
 
-    for (r = 0; r < height; r++)
-        px_conv(format, src + r * stride, (UBYTE *)img + r * width * rowsz, width);
+    if (sid >= 0)
+    {
+        const int swap = context->CurUnpackSwapBytes != 0;
+
+        for (r = 0; r < height; r++)
+            px_unpack_row16(sid, swap, src + r * stride, (UBYTE *)img + r * width * rowsz, width);
+    }
+    else
+    {
+        for (r = 0; r < height; r++)
+            px_conv(format, src + r * stride, (UBYTE *)img + r * width * rowsz, width);
+    }
 
     px_blit(context, kind, img, width, height);
 

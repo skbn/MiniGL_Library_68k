@@ -488,12 +488,6 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
             return;
     }
 
-    if (!context->VertexArrayPipeline)
-    {
-        dx_draw(context, mode, count, type, indices, 0);
-        return;
-    }
-
     // uword slots carry indices, values that cannot fit are rejected once per draw
     if (type == GL_UNSIGNED_INT)
     {
@@ -512,6 +506,12 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
             mgl_error(context, GL_INVALID_VALUE);
             return;
         }
+    }
+
+    if (!context->VertexArrayPipeline)
+    {
+        dx_draw(context, mode, count, type, indices, 0);
+        return;
     }
 
     // a draw never mutates current state, the flag covers only this batch

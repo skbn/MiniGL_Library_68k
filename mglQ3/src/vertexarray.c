@@ -37,9 +37,22 @@ static GLint va_esz(GLenum type)
     return 4;
 }
 
+static void va_unlock(GLcontext context)
+{
+    if (context->w3dLocked)
+    {
+        W3D_UnLockHardware(context->w3dContext);
+
+        context->w3dLocked = GL_FALSE;
+        context->SmartLock = GL_FALSE;
+    }
+}
+
 void va_stagebind(GLcontext context)
 {
     W3D_Context *w3d = context->w3dContext;
+
+    va_unlock(context);
 
     context->ArrayClientBound = GL_FALSE;
 
@@ -85,6 +98,8 @@ void va_bindptr(GLcontext context)
         return;
     }
 
+    va_unlock(context);
+
     context->ArrayClientBound = GL_TRUE;
 
     if (ap->verts && context->ArrVertType == GL_FLOAT && context->ArrVertSize >= 3)
@@ -94,14 +109,11 @@ void va_bindptr(GLcontext context)
         W3D_VertexPointer(w3d, ap->verts, ap->vertexstride, ap->vertexmode, 0);
     }
 
-    if (cs & GLCS_TEXTURE)
+    if (cs & GLCS_TEXTURE && ap->ctex[0].ptr && ap->ctex[0].type == GL_FLOAT && ap->ctex[0].size >= 3)
     {
-        if (ap->ctex[0].ptr && ap->ctex[0].type == GL_FLOAT && ap->ctex[0].size >= 3)
-        {
-            ap->w_off = (ap->ctex[0].size - 1) * (GLint)sizeof(GLfloat);
+        ap->w_off = (ap->ctex[0].size - 1) * (GLint)sizeof(GLfloat);
 
-            W3D_TexCoordPointer(w3d, ap->ctex[0].ptr, ap->ctex[0].stride, 0, sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
-        }
+        W3D_TexCoordPointer(w3d, ap->ctex[0].ptr, ap->ctex[0].stride, 0, sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
     }
     else
     {
@@ -112,16 +124,16 @@ void va_bindptr(GLcontext context)
         W3D_TexCoordPointer(w3d, (void *)deftex, 0, 0, sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
     }
 
+    ULONG cm = 0;
+
     if (cs & GLCS_COLOR)
+        cm = va_colormode(context);
+
+    if (ap->colors && cm)
     {
-        const ULONG cm = va_colormode(context);
+        ap->colormode = cm;
 
-        if (ap->colors && cm)
-        {
-            ap->colormode = cm;
-
-            W3D_ColorPointer(w3d, ap->colors, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE), 0);
-        }
+        W3D_ColorPointer(w3d, ap->colors, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE), 0);
     }
     else
     {
@@ -203,6 +215,12 @@ void GLVertexPointer(GLcontext context, GLint size, GLenum type, GLsizei stride,
         return;
     }
 
+    if (!context->VertexArrayPipeline && (size < 3 || type != GL_FLOAT))
+    {
+        mgl_error(context, GL_INVALID_VALUE);
+        return;
+    }
+
     context->ArrayPointer.verts = (UBYTE *)pointer;
     context->ArrayPointer.vertexstride = stride ? stride : size * va_esz(type);
     context->ArrVertSize = (GLubyte)size;
@@ -211,15 +229,7 @@ void GLVertexPointer(GLcontext context, GLint size, GLenum type, GLsizei stride,
     context->LockXformed = GL_FALSE;
 
     if (!context->VertexArrayPipeline)
-    {
-        if (size < 3 || type != GL_FLOAT)
-        {
-            mgl_error(context, GL_INVALID_VALUE);
-            return;
-        }
-
         va_bindptr(context);
-    }
 }
 
 void GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer)
@@ -236,6 +246,12 @@ void GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, 
         return;
     }
 
+    if (!context->VertexArrayPipeline && type != GL_UNSIGNED_BYTE && type != GL_FLOAT && !((type == MGL_UBYTE_ARGB || type == MGL_UBYTE_BGRA) && size == 4))
+    {
+        mgl_error(context, GL_INVALID_ENUM);
+        return;
+    }
+
     context->ArrayPointer.colors = (UBYTE *)pointer;
     context->ArrayPointer.colorstride = stride ? stride : size * va_esz(type);
     context->ArrColorSize = (GLubyte)size;
@@ -244,15 +260,7 @@ void GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, 
     context->LockXformed = GL_FALSE;
 
     if (!context->VertexArrayPipeline)
-    {
-        if (!va_colormode(context))
-        {
-            mgl_error(context, type == GL_UNSIGNED_BYTE || type == GL_FLOAT ? GL_INVALID_VALUE : GL_INVALID_ENUM);
-            return;
-        }
-
         va_bindptr(context);
-    }
 }
 
 void GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer)
@@ -269,6 +277,12 @@ void GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei strid
         return;
     }
 
+    if (!context->VertexArrayPipeline && context->ClientActiveTexture == 0 && (type != GL_FLOAT || size < 3))
+    {
+        mgl_error(context, GL_INVALID_VALUE);
+        return;
+    }
+
     MGLClientTex *tx = &context->ArrayPointer.ctex[context->ClientActiveTexture];
 
     tx->ptr = (UBYTE *)pointer;
@@ -280,12 +294,6 @@ void GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei strid
 
     if (!context->VertexArrayPipeline && context->ClientActiveTexture == 0)
     {
-        if (type != GL_FLOAT || size < 3)
-        {
-            mgl_error(context, GL_INVALID_VALUE);
-            return;
-        }
-
         context->ArrayPointer.w_buffer = (UBYTE *)pointer + (size - 1) * (GLint)sizeof(GLfloat);
 
         va_bindptr(context);
@@ -851,6 +859,12 @@ void GLEdgeFlagv(GLcontext context, const GLboolean *flag)
 
 void GLEdgeFlagPointer(GLcontext context, GLsizei stride, const GLvoid *pointer)
 {
+    if (stride < 0)
+    {
+        mgl_error(context, GL_INVALID_VALUE);
+        return;
+    }
+
     context->EdgeFlagStride = stride ? stride : (GLsizei)sizeof(GLboolean);
     context->EdgeFlagPtr = pointer;
     context->LockStaged = GL_FALSE;
@@ -1006,6 +1020,31 @@ void GLInterleavedArrays(GLcontext context, GLenum format, GLsizei stride, const
         return;
     }
 
+    if (!context->VertexArrayPipeline)
+    {
+        switch (format)
+        {
+        case GL_T2F_V3F:
+        case GL_T2F_C3F_V3F:
+        case GL_T2F_C4F_V3F:
+        case GL_T2F_N3F_V3F:
+        case GL_T2F_C4F_N3F_V3F:
+        case GL_T2F_C4UB_V3F:
+            if (context->ClientActiveTexture == 0)
+            {
+                mgl_error(context, GL_INVALID_VALUE);
+                return;
+            }
+
+            break;
+
+        case GL_V2F:
+        case GL_C4UB_V2F:
+            mgl_error(context, GL_INVALID_VALUE);
+            return;
+        }
+    }
+
     switch (format)
     {
     case GL_V2F:
@@ -1122,6 +1161,7 @@ void GLInterleavedArrays(GLcontext context, GLenum format, GLsizei stride, const
 
     default:
         mgl_error(context, GL_INVALID_ENUM);
+        return;
     }
 
     if (context->ClientState & GLCS_TEXTURE)

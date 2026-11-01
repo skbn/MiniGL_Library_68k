@@ -115,6 +115,10 @@ static void P3DStub_GLUPickMatrix(GLcontext context, GLdouble x, GLdouble y, GLd
 
 static void P3DStub_GLMultiDrawElements(GLcontext context, GLenum mode, const GLsizei *count, GLenum type, const GLvoid *const *indices, GLsizei primcount) {}
 
+static void P3DStub_GLLineStipple(GLcontext context, GLint factor, GLushort pattern) {}
+
+static void P3DStub_GLLineStipple(GLcontext context, GLint factor, GLushort pattern) {}
+
 static void P3DStub_GLGetTexLevelParameteriv(GLcontext context, GLenum target, GLint level, GLenum pname, GLint *params) {}
 
 static void P3DStub_GLGetTexImage(GLcontext context, GLenum target, GLint level, GLenum format, GLenum type, GLvoid *pixels) {}
@@ -349,6 +353,15 @@ const MGLDispatchTable MiniGLDispatchTable = {
     GLColorMaterial,
     GLTexEnvfv,
     GLNormal3fv, /* 29.1: append-only slot 205. */
+    GLGenBuffers,
+    GLDeleteBuffers,
+    GLIsBuffer,
+    GLBindBuffer,
+    GLBufferData,
+    GLBufferSubData,
+    GLGetBufferParameteriv,
+    GLMapBuffer,
+    GLUnmapBuffer,
     P3DStub_mglQuery,
     P3DStub_mglGetScreenmodeList,
     P3DStub_mglFreeScreenmodeList,
@@ -393,4 +406,5 @@ const MGLDispatchTable MiniGLDispatchTable = {
     P3DStub_GLUUnProject,
     P3DStub_GLUPickMatrix,
     P3DStub_GLMultiDrawElements,
+    P3DStub_GLLineStipple,
 };

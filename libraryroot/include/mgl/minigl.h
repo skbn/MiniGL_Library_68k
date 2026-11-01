@@ -32,12 +32,14 @@ MGLAPI void   glPointSize(GLfloat s)
 	 CC->CurrentPointSize = s;
 }
 
-/* Calls the real entry point rather than poking CurrentLineWidth the way
- * glPointSize above pokes its field: the zero/negative rejection lives in
- * GLLineWidth, and inlining a bare store here would quietly bypass it. */
 MGLAPI void   glLineWidth(GLfloat w)
 {
 	 GLLineWidth(CC, w);
+}
+
+MGLAPI void   glLineStipple(GLint factor, GLushort pattern)
+{
+	 GLLineStipple(CC, factor, pattern);
 }
 
 MGLAPI void   glTexGenfv(GLenum coord, GLenum pname, const GLfloat *params)

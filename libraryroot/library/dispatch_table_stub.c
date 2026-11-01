@@ -410,6 +410,14 @@ static void Stub_GLMultiDrawElements(GLcontext context, GLenum mode, const GLsiz
     stub_call("GLMultiDrawElements");
 }
 
+static void Stub_GLLineStipple(GLcontext context, GLint factor, GLushort pattern)
+{
+    (void)context;
+    (void)factor;
+    (void)pattern;
+    stub_call("GLLineStipple");
+}
+
 static GLboolean Stub_GLIsTexture(GLcontext context, GLuint texture)
 {
     (void)context;
@@ -908,7 +916,65 @@ static void Stub_GLNormal3fv(GLcontext context, GLfloat *n)
 {
     if (!n)
         return;
+
     Stub_GLNormal3f(context, n[0], n[1], n[2]);
+}
+
+/* V30 buffer objects (slots 206-214) */
+static void Stub_GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers)
+{
+    GLsizei i;
+
+    stub_call("GLGenBuffers");
+
+    if (buffers)
+    {
+        for (i = 0; i < n; i++)
+            buffers[i] = 0;
+    }
+}
+
+static void Stub_GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers)
+{
+    stub_call("GLDeleteBuffers");
+}
+
+static GLboolean Stub_GLIsBuffer(GLcontext context, GLuint buffer)
+{
+    stub_call("GLIsBuffer");
+    return GL_FALSE;
+}
+
+static void Stub_GLBindBuffer(GLcontext context, GLenum target, GLuint buffer)
+{
+    stub_call("GLBindBuffer");
+}
+
+static void Stub_GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage)
+{
+    stub_call("GLBufferData");
+}
+
+static void Stub_GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data)
+{
+    stub_call("GLBufferSubData");
+}
+
+static void Stub_GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params)
+{
+    stub_call("GLGetBufferParameteriv");
+}
+
+static GLvoid *Stub_GLMapBuffer(GLcontext context, GLenum target, GLenum access)
+{
+    stub_call("GLMapBuffer");
+    return (GLvoid *)0;
+}
+
+static GLboolean Stub_GLUnmapBuffer(GLcontext context, GLenum target)
+{
+    stub_call("GLUnmapBuffer");
+    return GL_FALSE;
 }
 
 static void Stub_GLGetTexParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params)
@@ -1363,6 +1429,15 @@ const MGLDispatchTable MiniGLDispatchTable = {
     Stub_GLColorMaterial,
     Stub_GLTexEnvfv,
     Stub_GLNormal3fv, /* 29.1: append-only slot 205. */
+    Stub_GLGenBuffers,
+    Stub_GLDeleteBuffers,
+    Stub_GLIsBuffer,
+    Stub_GLBindBuffer,
+    Stub_GLBufferData,
+    Stub_GLBufferSubData,
+    Stub_GLGetBufferParameteriv,
+    Stub_GLMapBuffer,
+    Stub_GLUnmapBuffer,
     Stub_mglQuery,
     Stub_mglGetScreenmodeList,
     Stub_mglFreeScreenmodeList,
@@ -1407,4 +1482,5 @@ const MGLDispatchTable MiniGLDispatchTable = {
     Stub_GLUUnProject,
     Stub_GLUPickMatrix,
     Stub_GLMultiDrawElements,
+    Stub_GLLineStipple,
 };

@@ -564,6 +564,28 @@ static ULONG tex_wrapw(GLenum f)
     return 0;
 }
 
+// npot-sized objects are rect textures, only creatable under HaveRectTex
+static int tex_isrect(const W3D_Texture *t)
+{
+    return t && ((t->texwidth & (t->texwidth - 1)) || (t->texheight & (t->texheight - 1)));
+}
+
+// rect textures have no mip chain, drop mip variants to their base filter
+static ULONG tex_demip(ULONG w)
+{
+    switch (w)
+    {
+    case W3D_NEAREST_MIP_NEAREST:
+    case W3D_NEAREST_MIP_LINEAR:
+        return W3D_NEAREST;
+    case W3D_LINEAR_MIP_NEAREST:
+    case W3D_LINEAR_MIP_LINEAR:
+        return W3D_LINEAR;
+    }
+
+    return w;
+}
+
 static void tex_pushenv(GLcontext context, W3D_Texture *t)
 {
     const GLenum mode = context->TexEnv[0];
@@ -584,8 +606,21 @@ static void tex_pushenv(GLcontext context, W3D_Texture *t)
 
 static void tex_pushparams(GLcontext context, W3D_Texture *t)
 {
-    W3D_SetFilter(context->w3dContext, t, tex_minw(context->MinFilter), tex_minw(context->MagFilter));
-    W3D_SetWrapMode(context->w3dContext, t, tex_wrapw(context->WrapS), tex_wrapw(context->WrapT), NULL);
+    ULONG minw = tex_minw(context->MinFilter);
+    const ULONG magw = tex_minw(context->MagFilter);
+    ULONG sw = tex_wrapw(context->WrapS);
+    ULONG tw = tex_wrapw(context->WrapT);
+
+    if (tex_isrect(t))
+    {
+        minw = tex_demip(minw);
+        sw = tw = W3D_CLAMP;
+    }
+    else if (!context->HaveWrapAsym && sw != tw)
+        tw = sw; // drivers without asym wrap get a single symmetric mode
+
+    W3D_SetFilter(context->w3dContext, t, minw, magw);
+    W3D_SetWrapMode(context->w3dContext, t, sw, tw, NULL);
 }
 
 static GLuint tex_binding(const GLcontext context)
@@ -825,7 +860,8 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
     int sid = 0;
     int sbpp = 0;
     int n = 0;
-    const int mip = context->NoMipMapping == GL_FALSE;
+    const int npot = (width & (width - 1)) || (height & (height - 1));
+    const int mip = context->NoMipMapping == GL_FALSE && !npot;
 
     if (target != GL_TEXTURE_2D)
     {
@@ -833,7 +869,7 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
         return;
     }
 
-    if (border != 0 || width < 1 || height < 1 || (width & (width - 1)) || (height & (height - 1)) || level < 0)
+    if (border != 0 || width < 1 || height < 1 || level < 0 || (npot && !context->HaveRectTex))
     {
         mgl_error(context, GL_INVALID_VALUE);
         return;
@@ -973,6 +1009,14 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
     tt[n].ti_Data = 0;
 
     obj = W3D_AllocTexObj(w3d, &w3derr, tt);
+
+    if (!obj && w3derr == W3D_NOGFXMEM)
+    {
+        // drop the driver's vram copies and retry the alloc once
+        W3D_FlushTextures(w3d);
+
+        obj = W3D_AllocTexObj(w3d, &w3derr, tt);
+    }
 
     if (!obj)
     {
@@ -1252,7 +1296,7 @@ void GLTexParameteri(GLcontext context, GLenum target, GLenum pname, GLint param
         context->MinFilter = param;
 
         if (t && w3d)
-            W3D_SetFilter(w3d, t, w, tex_minw(context->MagFilter));
+            tex_pushparams(context, t);
 
         break;
 
@@ -1266,7 +1310,7 @@ void GLTexParameteri(GLcontext context, GLenum target, GLenum pname, GLint param
         context->MagFilter = param;
 
         if (t && w3d)
-            W3D_SetFilter(w3d, t, tex_minw(context->MinFilter), param == GL_NEAREST ? W3D_NEAREST : W3D_LINEAR);
+            tex_pushparams(context, t);
 
         break;
 
@@ -1286,7 +1330,7 @@ void GLTexParameteri(GLcontext context, GLenum target, GLenum pname, GLint param
             context->WrapT = param;
 
         if (t && w3d)
-            W3D_SetWrapMode(w3d, t, tex_wrapw(context->WrapS), tex_wrapw(context->WrapT), NULL);
+            tex_pushparams(context, t);
 
         break;
 

@@ -259,6 +259,10 @@ typedef struct
     GLenum cullFace;
     GLfloat pointSize;
     GLfloat lineWidth;
+    GLboolean en_linestipple;
+    GLboolean en_linesmooth;
+    GLint lineStippleFactor;
+    GLushort lineStipplePattern;
     GLuint clearColor;
     GLfloat curColor[4];
     GLenum matrixMode;
@@ -284,6 +288,13 @@ typedef struct
     GLboolean modelSep;
     GLenum cmFace;
     GLenum cmMode;
+    GLboolean en_colorsum;
+    GLboolean en_autonormal;
+    GLboolean en_polystipple;
+    GLboolean en_indexlogic;
+    GLboolean en_tex1d;
+    GLboolean en_texgen_r;
+    GLboolean en_texgen_q;
 } MGLAttrib;
 
 #if 0
@@ -686,7 +697,6 @@ struct GLcontext_t
     GLenum HintPersp; /* glHint shadows W3D has no readback */
     GLenum HintPoint;
     GLenum HintLine;
-    GLenum HintPoly;
     GLenum HintFog;
     ULONG TexFmtNeg[12]; /* ideal W3D texfmt -> driver-supported equivalent */
 
@@ -746,6 +756,25 @@ struct GLcontext_t
 
     GLboolean pubLocked;   /* LockPubScreen still held (windowed create only) */
     W3D_Driver *TexFmtDrv; /* mode driver for texfmt cross-checks, NULL if unknown */
+
+    /* driver capability cache, filled once by vid_W3DDefaults */
+    GLboolean HaveLineStipple;
+    GLboolean HaveRectTex;
+    GLboolean HaveWrapAsym;
+
+    GLboolean LineStipple_State;
+    GLint LineStippleFactor;
+    GLushort LineStipplePattern;
+
+    GLboolean LineSmooth_State;
+
+    GLboolean ColorSum_State;
+    GLboolean AutoNormal_State;
+    GLboolean PolygonStipple_State;
+    GLboolean IndexLogicOp_State;
+    GLboolean Texture1D_State;
+    GLboolean TextureGenR_State;
+    GLboolean TextureGenQ_State;
 };
 
 /*

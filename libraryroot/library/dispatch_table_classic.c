@@ -20,50 +20,85 @@ extern void *mglGetScreenmodeList(void);
 extern void mglFreeScreenmodeList(void *list);
 
 /* Functions added by PiStorm3D but not present in Classic MiniGL. */
-static void *ClassicStub_MGLGetInputWindowHandle(GLcontext context) { return (void *)0; }
+static void *ClassicStub_MGLGetInputWindowHandle(GLcontext context) { (void)context; return (void *)0; }
 
-/* The Classic Q3 backend declares MGLResizeContext, but its implementation in
- * context.c is disabled with #if 0 and therefore exports no such symbol. */
-static GLboolean ClassicStub_MGLResizeContext(GLcontext context, GLsizei width, GLsizei height)
+/* V30 buffer objects (slots 206-214), no classic implementation */
+static void ClassicStub_GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers)
 {
+    GLsizei i;
     (void)context;
-    (void)width;
-    (void)height;
-    return GL_FALSE; /* V29 reports that no resize took place. */
+
+    if (buffers)
+    {
+        for (i = 0; i < n; i++)
+            buffers[i] = 0;
+    }
 }
 
-/* Classic MiniGL has no GLLineWidth to dispatch to -- the entry point is new
- * in MiniGLV3D (2026-09-12, audit fix 4). Stubbed so the slot exists and the
- * two tables stay the same shape; classic lines stay one pixel wide. */
-static void ClassicStub_GLLineWidth(GLcontext context, GLfloat width)
+static void ClassicStub_GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers)
 {
     (void)context;
-    (void)width;
+    (void)n;
+    (void)buffers;
 }
 
-/* Nor the eleven entry points of GL 1.1 audit item 10 (2026-09-12). Classic's
- * own header, mgl_classic/gl.h, has the same shape MiniGLV3D's had: live
- * macros over commented-out prototypes, GLGetPointerv's alone left live.
- * The Classic library is not in this tree, so these follow its header and
- * stub out rather than name symbols its link may not have.
- *
- * The three that hand information back answer deterministically rather than
- * leaving the caller's memory as it was: no pointer, one zero. */
-static void ClassicStub_GLGetDoublev(GLcontext context, GLenum pname, GLdouble *params)
+static GLboolean ClassicStub_GLIsBuffer(GLcontext context, GLuint buffer)
 {
     (void)context;
+    (void)buffer;
+    return GL_FALSE;
+}
+
+static void ClassicStub_GLBindBuffer(GLcontext context, GLenum target, GLuint buffer)
+{
+    (void)context;
+    (void)target;
+    (void)buffer;
+}
+
+static void ClassicStub_GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage)
+{
+    (void)context;
+    (void)target;
+    (void)size;
+    (void)data;
+    (void)usage;
+}
+
+static void ClassicStub_GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data)
+{
+    (void)context;
+    (void)target;
+    (void)offset;
+    (void)size;
+    (void)data;
+}
+
+static void ClassicStub_GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params)
+{
+    (void)context;
+    (void)target;
     (void)pname;
+
     if (params)
-        params[0] = 0.0;
+        params[0] = 0;
 }
 
-static void ClassicStub_GLGetPointerv(GLcontext context, GLenum pname, GLvoid **params)
+static GLvoid *ClassicStub_GLMapBuffer(GLcontext context, GLenum target, GLenum access)
 {
     (void)context;
-    (void)pname;
-    if (params)
-        *params = (GLvoid *)0;
+    (void)target;
+    (void)access;
+    return (GLvoid *)0;
 }
+
+static GLboolean ClassicStub_GLUnmapBuffer(GLcontext context, GLenum target)
+{
+    (void)context;
+    (void)target;
+    return GL_FALSE;
+}
+
 
 static void ClassicStub_GLIndexi(GLcontext context, GLint c)
 {
@@ -85,17 +120,7 @@ static void ClassicStub_GLIndexPointer(GLcontext context, GLenum type, GLsizei s
     (void)pointer;
 }
 
-/* Appended 2026-09-08. Classic MiniGL has GLInterleavedArrays but none of the
- * other three (no ARB multitexture client state, no glIsTexture, and
- * mglChooseZBufferDepth is a MiniGLV3D-only API), so they are stubbed. */
-
-static GLboolean ClassicStub_GLIsTexture(GLcontext context, GLuint texture)
-{
-    (void)context;
-    (void)texture;
-    return GL_FALSE;
-}
-
+/* Appended 2026-09-08 */
 static void ClassicStub_mglChooseZBufferDepth(int bits) { (void)bits; }
 
 /* Appended 2026-09-08. Classic MiniGL has neither glBlendEquation nor
@@ -461,7 +486,7 @@ const MGLDispatchTable MiniGLDispatchTable = {
     MGLMouseFunc,
     MGLPrintMatrix,
     MGLPrintMatrixStack,
-    ClassicStub_MGLResizeContext,
+    MGLResizeContext,
     MGLSetPointer,
     MGLSetState,
     MGLSetZOffset,
@@ -570,6 +595,15 @@ const MGLDispatchTable MiniGLDispatchTable = {
     GLColorMaterial,
     GLTexEnvfv,
     GLNormal3fv, /* 29.1: append-only slot 205. */
+    ClassicStub_GLGenBuffers,
+    ClassicStub_GLDeleteBuffers,
+    ClassicStub_GLIsBuffer,
+    ClassicStub_GLBindBuffer,
+    ClassicStub_GLBufferData,
+    ClassicStub_GLBufferSubData,
+    ClassicStub_GLGetBufferParameteriv,
+    ClassicStub_GLMapBuffer,
+    ClassicStub_GLUnmapBuffer,
     mglQuery,
     mglGetScreenmodeList,
     mglFreeScreenmodeList,
@@ -614,4 +648,5 @@ const MGLDispatchTable MiniGLDispatchTable = {
     GLUUnProject,
     GLUPickMatrix,
     GLMultiDrawElements,
+    GLLineStipple,
 };

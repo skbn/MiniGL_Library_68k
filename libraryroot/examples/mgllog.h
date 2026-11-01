@@ -12,6 +12,15 @@ static void mgllog_open(const char *name)
 
     sprintf(path, "PROGDIR:%s.log", name);
     mgl_logf = fopen(path, "w");
+
+    if (mgl_logf)
+    {
+        fprintf(mgl_logf, "=== %s ===\n", name);
+        fflush(mgl_logf);
+    }
+
+    printf("log: %s\n", path);
+    fflush(stdout);
 }
 
 static void mgllog(const char *s)
@@ -29,11 +38,11 @@ static void mgllog(const char *s)
 
 static void mgllogf(const char *fmt, ...)
 {
-    char buf[160];
+    char buf[256];
     va_list ap;
 
     va_start(ap, fmt);
-    vsprintf(buf, fmt, ap);
+    vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
 
     mgllog(buf);

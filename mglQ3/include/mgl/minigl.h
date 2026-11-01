@@ -32,6 +32,16 @@ MGLAPI void glPointSize(GLfloat s)
     GLPointSize(CC, s);
 }
 
+MGLAPI void glLineWidth(GLfloat w)
+{
+    GLLineWidth(CC, w);
+}
+
+MGLAPI void glLineStipple(GLint factor, GLushort pattern)
+{
+    GLLineStipple(CC, factor, pattern);
+}
+
 MGLAPI void glTexEnviv(GLenum target, GLenum pname, GLint *param)
 {
     GLTexEnvi(CC, target, pname, *(param));

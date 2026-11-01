@@ -52,6 +52,10 @@ extern "C"
     typedef unsigned int GLuint;
     typedef unsigned int GLboolean;
     typedef long GLsizei;
+    typedef long GLintptr;      /* buffer objects (GL 1.5) */
+    typedef long GLsizeiptr;
+    typedef long GLintptrARB;
+    typedef long GLsizeiptrARB;
     typedef unsigned long GLbitfield;
     typedef float GLfloat;
     typedef double GLdouble;
@@ -93,6 +97,7 @@ extern "C"
 #define GL_BASE 0x7000
 #define GL_NO_ERROR 0x0000
 #define GL_ALPHA 0x1906
+#define GL_ALPHA4 0x803B
 #define GL_ALPHA8 0x803C
 #define GL_ALPHA_BITS 0x0D55
 #define GL_ALPHA_SCALE 0x0D1C
@@ -206,10 +211,14 @@ extern "C"
 #define GL_LINE_LOOP 0x0002
 #define GL_LINE_STRIP 0x0003
 #define GL_LUMINANCE 0x1909
+#define GL_LUMINANCE4 0x803F
 #define GL_LUMINANCE8 0x8040
+#define GL_LUMINANCE4_ALPHA4 0x8044
 #define GL_LUMINANCE8_ALPHA8 0x8045
 #define GL_LUMINANCE_ALPHA 0x190A
 #define GL_MATRIX_MODE 0x0BA0
+#define GL_MAX_MODELVIEW_STACK_DEPTH 0x0D36
+#define GL_MAX_PROJECTION_STACK_DEPTH 0x0D38
 #define GL_MAX_TEXTURE_SIZE 0x0D33
 #define GL_MAX_VIEWPORT_DIMS 0x0D3A
 #define GL_MODELVIEW 0x1700
@@ -285,6 +294,7 @@ extern "C"
 #define GL_SET 0x150F
 #define GL_REPEAT 0x2901
 #define GL_RGB 0x1907
+#define GL_RGB4 0x804F
 #define GL_RGB5 0x8050
 #define GL_RGB5_A1 0x8057
 #define GL_RGB8 0x8051
@@ -402,6 +412,8 @@ extern "C"
 #define GL_TEXTURE13 0x84CD
 #define GL_TEXTURE14 0x84CE
 #define GL_TEXTURE15 0x84CF
+#define GL_ACTIVE_TEXTURE_ARB 0x84E0
+#define GL_CLIENT_ACTIVE_TEXTURE_ARB 0x84E1
 #define GL_MAX_TEXTURE_UNITS_ARB 0x84E2
 #define GL_IMPLEMENTATION_COLOR_READ_TYPE_OES 0x8B9A
 #define GL_IMPLEMENTATION_COLOR_READ_FORMAT_OES 0x8B9B
@@ -542,11 +554,14 @@ extern "C"
  */
 #define GL_LINE_SMOOTH 0x0B20
 #define GL_LINE_STIPPLE 0x0B24
+#define GL_LINE_STIPPLE_PATTERN 0x0B25
+#define GL_LINE_STIPPLE_REPEAT 0x0B26
 #define GL_POLYGON_SMOOTH 0x0B41
 #define GL_POLYGON_STIPPLE 0x0B42
 #define GL_COLOR_MATERIAL_FACE 0x0B55
 #define GL_COLOR_MATERIAL_PARAMETER 0x0B56
 #define GL_COLOR_MATERIAL 0x0B57
+#define GL_COLOR_SUM 0x8458
 #define GL_NORMALIZE 0x0BA1
 #define GL_STENCIL_TEST 0x0B90
 #define GL_STENCIL_INDEX 0x1901
@@ -768,6 +783,7 @@ extern "C"
     // surgeon:
     void GLPointSize(GLcontext context, GLfloat size);
     void GLLineWidth(GLcontext context, GLfloat width);
+    void GLLineStipple(GLcontext context, GLint factor, GLushort pattern);
 
     void GLPopMatrix(GLcontext context);
     void GLPrioritizeTextures(GLcontext context, GLsizei n, const GLuint *textures, const GLclampf *priorities);
@@ -1314,6 +1330,60 @@ extern "C"
     ** verbatim copy of this one.
     */
 
+/* Buffer objects (GL_ARB_vertex_buffer_object, GL 1.5). Token values are GL's own */
+#ifndef GL_ARRAY_BUFFER
+#define GL_BUFFER_SIZE 0x8764
+#define GL_BUFFER_USAGE 0x8765
+#define GL_ARRAY_BUFFER 0x8892
+#define GL_ELEMENT_ARRAY_BUFFER 0x8893
+#define GL_ARRAY_BUFFER_BINDING 0x8894
+#define GL_ELEMENT_ARRAY_BUFFER_BINDING 0x8895
+#define GL_READ_ONLY 0x88B8
+#define GL_WRITE_ONLY 0x88B9
+#define GL_READ_WRITE 0x88BA
+#define GL_BUFFER_ACCESS 0x88BB
+#define GL_BUFFER_MAPPED 0x88BC
+#define GL_STREAM_DRAW 0x88E0
+#define GL_STREAM_READ 0x88E1
+#define GL_STREAM_COPY 0x88E2
+#define GL_STATIC_DRAW 0x88E4
+#define GL_STATIC_READ 0x88E5
+#define GL_STATIC_COPY 0x88E6
+#define GL_DYNAMIC_DRAW 0x88E8
+#define GL_DYNAMIC_READ 0x88E9
+#define GL_DYNAMIC_COPY 0x88EA
+#define GL_ARRAY_BUFFER_ARB GL_ARRAY_BUFFER
+#define GL_ELEMENT_ARRAY_BUFFER_ARB GL_ELEMENT_ARRAY_BUFFER
+#define GL_ARRAY_BUFFER_BINDING_ARB GL_ARRAY_BUFFER_BINDING
+#define GL_ELEMENT_ARRAY_BUFFER_BINDING_ARB GL_ELEMENT_ARRAY_BUFFER_BINDING
+#define GL_BUFFER_SIZE_ARB GL_BUFFER_SIZE
+#define GL_BUFFER_USAGE_ARB GL_BUFFER_USAGE
+#define GL_BUFFER_ACCESS_ARB GL_BUFFER_ACCESS
+#define GL_BUFFER_MAPPED_ARB GL_BUFFER_MAPPED
+#define GL_READ_ONLY_ARB GL_READ_ONLY
+#define GL_WRITE_ONLY_ARB GL_WRITE_ONLY
+#define GL_READ_WRITE_ARB GL_READ_WRITE
+#define GL_STREAM_DRAW_ARB GL_STREAM_DRAW
+#define GL_STREAM_READ_ARB GL_STREAM_READ
+#define GL_STREAM_COPY_ARB GL_STREAM_COPY
+#define GL_STATIC_DRAW_ARB GL_STATIC_DRAW
+#define GL_STATIC_READ_ARB GL_STATIC_READ
+#define GL_STATIC_COPY_ARB GL_STATIC_COPY
+#define GL_DYNAMIC_DRAW_ARB GL_DYNAMIC_DRAW
+#define GL_DYNAMIC_READ_ARB GL_DYNAMIC_READ
+#define GL_DYNAMIC_COPY_ARB GL_DYNAMIC_COPY
+#endif
+
+void GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers);
+void GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers);
+GLboolean GLIsBuffer(GLcontext context, GLuint buffer);
+void GLBindBuffer(GLcontext context, GLenum target, GLuint buffer);
+void GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
+void GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data);
+void GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params);
+GLvoid * GLMapBuffer(GLcontext context, GLenum target, GLenum access);
+GLboolean GLUnmapBuffer(GLcontext context, GLenum target);
+
 #ifndef USE_MGLAPI
 
 #define glActiveTextureARB(unit) GLActiveTextureARB(mini_CurrentContext, unit)
@@ -1530,6 +1600,8 @@ extern "C"
 #define glPointSize(s) GLPointSize(mini_CurrentContext, s)
 
 #define glLineWidth(w) GLLineWidth(mini_CurrentContext, w)
+
+#define glLineStipple(factor, pattern) GLLineStipple(mini_CurrentContext, factor, pattern)
 
 #define glPushMatrix() GLPushMatrix(mini_CurrentContext)
 

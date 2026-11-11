@@ -194,10 +194,19 @@ static void vid_W3DTeardown(GLcontext context)
     if (!context->w3dContext)
         return;
 
+    if (context->w3dLocked)
+    {
+        W3D_UnLockHardware(context->w3dContext);
+
+        context->w3dLocked = GL_FALSE;
+        context->SmartLock = GL_FALSE;
+    }
+
     if (context->StencilBits)
         W3D_FreeStencilBuffer(context->w3dContext);
 
     W3D_FreeZBuffer(context->w3dContext);
+
     vid_FreeTextures(context);
 
     W3D_DestroyContext(context->w3dContext);
@@ -251,16 +260,28 @@ static GLboolean vid_W3DDefaults(GLcontext context)
     if (W3D_AllocZBuffer(w3d) != W3D_SUCCESS)
         return GL_FALSE;
 
-    context->StencilBits = (GLubyte)(W3D_Query(w3d, W3D_Q_STENCILBUFFER, 0) != W3D_NOT_SUPPORTED);
+    ULONG q = W3D_Query(w3d, W3D_Q_STENCILBUFFER, 0);
+
+    context->StencilBits = (GLubyte)(q == W3D_FULLY_SUPPORTED || q == W3D_PARTIALLY_SUPPORTED);
 
     if (context->StencilBits && W3D_AllocStencilBuffer(w3d) != W3D_SUCCESS)
         context->StencilBits = 0;
 
-    context->LogicOpOK = (W3D_Query(w3d, W3D_Q_LOGICOP, 0) != W3D_NOT_SUPPORTED);
+    q = W3D_Query(w3d, W3D_Q_LOGICOP, 0);
 
-    context->HaveLineStipple = (W3D_Query(w3d, W3D_Q_DRAW_LINE_ST, w3d->format) != W3D_NOT_SUPPORTED);
-    context->HaveRectTex = (W3D_Query(w3d, W3D_Q_RECTTEXTURES, w3d->format) != W3D_NOT_SUPPORTED);
-    context->HaveWrapAsym = (W3D_Query(w3d, W3D_Q_WRAP_ASYM, w3d->format) != W3D_NOT_SUPPORTED);
+    context->LogicOpOK = (q == W3D_FULLY_SUPPORTED || q == W3D_PARTIALLY_SUPPORTED);
+
+    q = W3D_Query(w3d, W3D_Q_DRAW_LINE_ST, w3d->format);
+
+    context->HaveLineStipple = (q == W3D_FULLY_SUPPORTED || q == W3D_PARTIALLY_SUPPORTED);
+
+    q = W3D_Query(w3d, W3D_Q_RECTTEXTURES, w3d->format);
+
+    context->HaveRectTex = (q == W3D_FULLY_SUPPORTED || q == W3D_PARTIALLY_SUPPORTED);
+
+    q = W3D_Query(w3d, W3D_Q_WRAP_ASYM, w3d->format);
+
+    context->HaveWrapAsym = (q == W3D_FULLY_SUPPORTED || q == W3D_PARTIALLY_SUPPORTED);
 
     W3D_SetState(w3d, W3D_ZBUFFER, W3D_DISABLE);
     W3D_SetState(w3d, W3D_ZBUFFERUPDATE, W3D_ENABLE);
@@ -1149,7 +1170,35 @@ GLboolean MGLResizeContext(GLcontext context, GLsizei width, GLsizei height)
         context->StencilBits = 0;
 
     if (context->Scissor_State)
-        W3D_SetScissor(context->w3dContext, &context->scissor);
+    {
+        W3D_Scissor *sc = &context->scissor;
+
+        if (sc->left < 0)
+        {
+            sc->width += sc->left;
+            sc->left = 0;
+        }
+
+        if (sc->top < 0)
+        {
+            sc->height += sc->top;
+            sc->top = 0;
+        }
+
+        if (sc->left + sc->width > nw)
+            sc->width = nw - sc->left;
+
+        if (sc->top + sc->height > nh)
+            sc->height = nh - sc->top;
+
+        if (sc->width < 0)
+            sc->width = 0;
+
+        if (sc->height < 0)
+            sc->height = 0;
+
+        W3D_SetScissor(context->w3dContext, sc);
+    }
 
     return GL_TRUE;
 }
@@ -1484,12 +1533,6 @@ void MGLUnlockDisplay(GLcontext context)
 {
     if (!context->w3dLocked)
         return;
-
-#ifdef AUTOMATIC_LOCKING_ENABLE
-    if (context->LockMode == MGL_LOCK_AUTOMATIC)
-        // stays locked, w3dLocked keeps reporting the real state
-        return;
-#endif
 
     W3D_UnLockHardware(context->w3dContext);
 

@@ -3,17 +3,17 @@
 static const ULONG tex_fmtneg[12][4] =
     {
         {0},
-        {W3D_A8R8G8B8, W3D_A4R4G4B4, W3D_A1R5G5B5, 0}, /* CHUNKY: expand through palette */
+        {W3D_A8R8G8B8, W3D_A1R5G5B5, W3D_A4R4G4B4, 0}, /* CHUNKY: expand through palette */
         {W3D_A4R4G4B4, W3D_A8R8G8B8, 0, 0},            /* A1R5G5B5 */
-        {W3D_A4R4G4B4, W3D_R8G8B8, 0, 0},              /* R5G6B5 */
+        {W3D_R8G8B8, W3D_A4R4G4B4, 0, 0},              /* R5G6B5 */
         {W3D_R5G6B5, W3D_A4R4G4B4, 0, 0},              /* R8G8B8 */
         {W3D_A1R5G5B5, W3D_A8R8G8B8, 0, 0},            /* A4R4G4B4 */
-        {W3D_A4R4G4B4, W3D_A1R5G5B5, W3D_R8G8B8A8, 0}, /* A8R8G8B8 */
-        {W3D_L8A8, W3D_A4R4G4B4, W3D_A1R5G5B5, 0},     /* A8 */
+        {W3D_A1R5G5B5, W3D_A4R4G4B4, W3D_R8G8B8A8, 0}, /* A8R8G8B8 */
+        {W3D_L8A8, W3D_A1R5G5B5, W3D_A4R4G4B4, 0},     /* A8 */
         {W3D_R5G6B5, W3D_R8G8B8, W3D_A4R4G4B4, 0},     /* L8 */
-        {W3D_A4R4G4B4, W3D_A8R8G8B8, 0, 0},            /* L8A8 */
-        {W3D_A4R4G4B4, 0, 0, 0},                       /* I8 */
-        {W3D_A8R8G8B8, W3D_A4R4G4B4, W3D_A1R5G5B5, 0}, /* R8G8B8A8 */
+        {W3D_A1R5G5B5, W3D_A4R4G4B4, W3D_A8R8G8B8, 0}, /* L8A8 */
+        {W3D_A1R5G5B5, W3D_A4R4G4B4, 0, 0},            /* I8 */
+        {W3D_A8R8G8B8, W3D_A1R5G5B5, W3D_A4R4G4B4, 0}, /* R8G8B8A8 */
 };
 
 static int tex_fmtbpp(ULONG fmt)
@@ -419,6 +419,251 @@ static void tex_encode(UBYTE *d, ULONG fmt, const UBYTE *rgba)
     }
 }
 
+#define TEX_ROW(sbpp, dbpp, body)                     \
+    for (x = 0; x < w; x++, s += (sbpp), d += (dbpp)) \
+    {                                                 \
+        body;                                         \
+    }                                                 \
+    return
+
+static void tex_conv_row(const UBYTE *s, UBYTE *d, GLint w, int sid, int sbpp, ULONG dfmt, int dbpp, int swap)
+{
+    GLint x;
+    GLuint v;
+
+    switch (sid)
+    {
+    case SRC_RGBA8:
+        switch (dfmt)
+        {
+        case W3D_A8R8G8B8:
+            TEX_ROW(4, 4, d[0] = s[3]; d[1] = s[0]; d[2] = s[1]; d[3] = s[2]);
+        case W3D_R8G8B8:
+            TEX_ROW(4, 3, d[0] = s[0]; d[1] = s[1]; d[2] = s[2]);
+        case W3D_R5G6B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[0] >> 3) << 11) | ((GLuint)(s[1] >> 2) << 5) | (s[2] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A1R5G5B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[3] >> 7) << 15) | ((GLuint)(s[0] >> 3) << 10) | ((GLuint)(s[1] >> 3) << 5) | (s[2] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A4R4G4B4:
+            TEX_ROW(4, 2, v = ((GLuint)(s[3] >> 4) << 12) | ((GLuint)(s[0] >> 4) << 8) | ((GLuint)(s[1] >> 4) << 4) | (s[2] >> 4); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(4, 1, d[0] = s[3]);
+        case W3D_L8:
+            TEX_ROW(4, 1, d[0] = s[0]);
+        case W3D_L8A8:
+            TEX_ROW(4, 2, d[0] = s[0]; d[1] = s[3]);
+        case W3D_I8:
+            TEX_ROW(4, 1, d[0] = (UBYTE)((s[0] + s[1] + s[2] + s[3]) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    case SRC_ARGB8:
+        switch (dfmt)
+        {
+        case W3D_R8G8B8A8:
+            TEX_ROW(4, 4, d[0] = s[1]; d[1] = s[2]; d[2] = s[3]; d[3] = s[0]);
+        case W3D_R8G8B8:
+            TEX_ROW(4, 3, d[0] = s[1]; d[1] = s[2]; d[2] = s[3]);
+        case W3D_R5G6B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[1] >> 3) << 11) | ((GLuint)(s[2] >> 2) << 5) | (s[3] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A1R5G5B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[0] >> 7) << 15) | ((GLuint)(s[1] >> 3) << 10) | ((GLuint)(s[2] >> 3) << 5) | (s[3] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A4R4G4B4:
+            TEX_ROW(4, 2, v = ((GLuint)(s[0] >> 4) << 12) | ((GLuint)(s[1] >> 4) << 8) | ((GLuint)(s[2] >> 4) << 4) | (s[3] >> 4); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(4, 1, d[0] = s[0]);
+        case W3D_L8:
+            TEX_ROW(4, 1, d[0] = s[1]);
+        case W3D_L8A8:
+            TEX_ROW(4, 2, d[0] = s[1]; d[1] = s[0]);
+        case W3D_I8:
+            TEX_ROW(4, 1, d[0] = (UBYTE)((s[1] + s[2] + s[3] + s[0]) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    case SRC_BGRA8:
+        switch (dfmt)
+        {
+        case W3D_R8G8B8A8:
+            TEX_ROW(4, 4, d[0] = s[2]; d[1] = s[1]; d[2] = s[0]; d[3] = s[3]);
+        case W3D_A8R8G8B8:
+            TEX_ROW(4, 4, d[0] = s[3]; d[1] = s[2]; d[2] = s[1]; d[3] = s[0]);
+        case W3D_R8G8B8:
+            TEX_ROW(4, 3, d[0] = s[2]; d[1] = s[1]; d[2] = s[0]);
+        case W3D_R5G6B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[2] >> 3) << 11) | ((GLuint)(s[1] >> 2) << 5) | (s[0] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A1R5G5B5:
+            TEX_ROW(4, 2, v = ((GLuint)(s[3] >> 7) << 15) | ((GLuint)(s[2] >> 3) << 10) | ((GLuint)(s[1] >> 3) << 5) | (s[0] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A4R4G4B4:
+            TEX_ROW(4, 2, v = ((GLuint)(s[3] >> 4) << 12) | ((GLuint)(s[2] >> 4) << 8) | ((GLuint)(s[1] >> 4) << 4) | (s[0] >> 4); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(4, 1, d[0] = s[3]);
+        case W3D_L8:
+            TEX_ROW(4, 1, d[0] = s[2]);
+        case W3D_L8A8:
+            TEX_ROW(4, 2, d[0] = s[2]; d[1] = s[3]);
+        case W3D_I8:
+            TEX_ROW(4, 1, d[0] = (UBYTE)((s[2] + s[1] + s[0] + s[3]) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    case SRC_RGB8:
+        switch (dfmt)
+        {
+        case W3D_R8G8B8A8:
+            TEX_ROW(3, 4, d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 0xFF);
+        case W3D_A8R8G8B8:
+            TEX_ROW(3, 4, d[0] = 0xFF; d[1] = s[0]; d[2] = s[1]; d[3] = s[2]);
+        case W3D_R5G6B5:
+            TEX_ROW(3, 2, v = ((GLuint)(s[0] >> 3) << 11) | ((GLuint)(s[1] >> 2) << 5) | (s[2] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A1R5G5B5:
+            TEX_ROW(3, 2, v = 0x8000 | ((GLuint)(s[0] >> 3) << 10) | ((GLuint)(s[1] >> 3) << 5) | (s[2] >> 3); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A4R4G4B4:
+            TEX_ROW(3, 2, v = 0xF000 | ((GLuint)(s[0] >> 4) << 8) | ((GLuint)(s[1] >> 4) << 4) | (s[2] >> 4); d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(3, 1, d[0] = 0xFF);
+        case W3D_L8:
+            TEX_ROW(3, 1, d[0] = s[0]);
+        case W3D_L8A8:
+            TEX_ROW(3, 2, d[0] = s[0]; d[1] = 0xFF);
+        case W3D_I8:
+            TEX_ROW(3, 1, d[0] = (UBYTE)((s[0] + s[1] + s[2] + 0xFF) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    case SRC_RGB565:
+        switch (dfmt)
+        {
+        case W3D_R5G6B5:
+            TEX_ROW(2, 2, d[0] = (UBYTE)(swap ? s[1] : s[0]); d[1] = (UBYTE)(swap ? s[0] : s[1]));
+        case W3D_R8G8B8A8:
+            TEX_ROW(2, 4,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 11) << 3) | (v >> 13));
+                    d[1] = (UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4));
+                    d[2] = (UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2));
+                    d[3] = 0xFF);
+        case W3D_A8R8G8B8:
+            TEX_ROW(2, 4,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = 0xFF;
+                    d[1] = (UBYTE)(((v >> 11) << 3) | (v >> 13));
+                    d[2] = (UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4));
+                    d[3] = (UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2)));
+        case W3D_R8G8B8:
+            TEX_ROW(2, 3,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 11) << 3) | (v >> 13));
+                    d[1] = (UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4));
+                    d[2] = (UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2)));
+        case W3D_A1R5G5B5:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    v = 0x8000 | ((GLuint)((UBYTE)(((v >> 11) << 3) | (v >> 13)) >> 3) << 10) | ((GLuint)((UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4)) >> 3) << 5) | ((UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2)) >> 3);
+                    d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A4R4G4B4:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    v = 0xF000 | ((GLuint)((UBYTE)(((v >> 11) << 3) | (v >> 13)) >> 4) << 8) | ((GLuint)((UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4)) >> 4) << 4) | ((UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2)) >> 4);
+                    d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(2, 1, d[0] = 0xFF);
+        case W3D_L8:
+            TEX_ROW(2, 1,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 11) << 3) | (v >> 13)));
+        case W3D_L8A8:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 11) << 3) | (v >> 13));
+                    d[1] = 0xFF);
+        case W3D_I8:
+            TEX_ROW(2, 1,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((UBYTE)(((v >> 11) << 3) | (v >> 13)) + (UBYTE)((((v >> 5) & 0x3F) << 2) | (((v >> 5) & 0x3F) >> 4)) + (UBYTE)(((v & 0x1F) << 3) | ((v & 0x1F) >> 2)) + 0xFF) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    case SRC_ARGB4:
+        switch (dfmt)
+        {
+        case W3D_A4R4G4B4:
+            TEX_ROW(2, 2, d[0] = (UBYTE)(swap ? s[1] : s[0]); d[1] = (UBYTE)(swap ? s[0] : s[1]));
+        case W3D_R8G8B8A8:
+            TEX_ROW(2, 4,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 8) & 0x0F) * 17);
+                    d[1] = (UBYTE)(((v >> 4) & 0x0F) * 17);
+                    d[2] = (UBYTE)((v & 0x0F) * 17);
+                    d[3] = (UBYTE)((v >> 12) * 17));
+        case W3D_A8R8G8B8:
+            TEX_ROW(2, 4,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)((v >> 12) * 17);
+                    d[1] = (UBYTE)(((v >> 8) & 0x0F) * 17);
+                    d[2] = (UBYTE)(((v >> 4) & 0x0F) * 17);
+                    d[3] = (UBYTE)((v & 0x0F) * 17));
+        case W3D_R8G8B8:
+            TEX_ROW(2, 3,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 8) & 0x0F) * 17);
+                    d[1] = (UBYTE)(((v >> 4) & 0x0F) * 17);
+                    d[2] = (UBYTE)((v & 0x0F) * 17));
+        case W3D_R5G6B5:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    v = ((GLuint)(((UBYTE)(((v >> 8) & 0x0F) * 17)) >> 3) << 11) | ((GLuint)(((UBYTE)(((v >> 4) & 0x0F) * 17)) >> 2) << 5) | (((UBYTE)((v & 0x0F) * 17)) >> 3);
+                    d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A1R5G5B5:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    v = ((GLuint)(((UBYTE)((v >> 12) * 17)) >> 7) << 15) | ((GLuint)(((UBYTE)(((v >> 8) & 0x0F) * 17)) >> 3) << 10) | ((GLuint)(((UBYTE)(((v >> 4) & 0x0F) * 17)) >> 3) << 5) | (((UBYTE)((v & 0x0F) * 17)) >> 3);
+                    d[0] = (UBYTE)(v >> 8); d[1] = (UBYTE)v);
+        case W3D_A8:
+            TEX_ROW(2, 1,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)((v >> 12) * 17));
+        case W3D_L8:
+            TEX_ROW(2, 1,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 8) & 0x0F) * 17));
+        case W3D_L8A8:
+            TEX_ROW(2, 2,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((v >> 8) & 0x0F) * 17);
+                    d[1] = (UBYTE)((v >> 12) * 17));
+        case W3D_I8:
+            TEX_ROW(2, 1,
+                    v = swap ? (GLuint)s[0] | ((GLuint)s[1] << 8) : ((GLuint)s[0] << 8) | s[1];
+                    d[0] = (UBYTE)(((UBYTE)(((v >> 8) & 0x0F) * 17) + (UBYTE)(((v >> 4) & 0x0F) * 17) + (UBYTE)((v & 0x0F) * 17) + (UBYTE)((v >> 12) * 17)) >> 2));
+        default:
+            break;
+        }
+        break;
+
+    default:
+        break;
+    }
+
+    for (x = 0; x < w; x++, s += sbpp, d += dbpp)
+    {
+        UBYTE rgba[4];
+
+        tex_decode(s, sid, swap, rgba);
+        tex_encode(d, dfmt, rgba);
+    }
+}
+
 static void tex_rows(GLcontext context, const UBYTE *src, int sid, int sbpp, UBYTE *dst, ULONG dfmt, int dbpp, GLint w, GLint h, GLint dpitch)
 {
     const GLint rowlen = context->CurUnpackRowLength ? context->CurUnpackRowLength : w;
@@ -468,13 +713,7 @@ static void tex_rows(GLcontext context, const UBYTE *src, int sid, int sbpp, UBY
             continue;
         }
 
-        for (x = 0; x < w; x++, s += sbpp, d += dbpp)
-        {
-            UBYTE rgba[4];
-
-            tex_decode(s, sid, swap, rgba);
-            tex_encode(d, dfmt, rgba);
-        }
+        tex_conv_row(s, d, w, sid, sbpp, dfmt, dbpp, swap);
     }
 }
 
@@ -722,7 +961,7 @@ void GLGenTextures(GLcontext context, GLsizei n, GLuint *textures)
     context->NextTexture = pos;
 }
 
-void GLDeleteTextures(GLcontext context, GLsizei n, const GLuint *textures)
+static void tex_delete(GLcontext context, GLsizei n, const GLuint *textures)
 {
     const GLuint size = (GLuint)context->TexBufferSize;
     W3D_Context *w3d = context->w3dContext;
@@ -786,6 +1025,45 @@ void GLDeleteTextures(GLcontext context, GLsizei n, const GLuint *textures)
     }
 }
 
+#ifndef MGL_NO_TEX_HWUNLOCK
+static GLboolean tex_hwunlock(GLcontext context)
+{
+    if (context->w3dContext && context->w3dLocked)
+    {
+        W3D_UnLockHardware(context->w3dContext);
+
+        context->w3dLocked = GL_FALSE;
+
+        return GL_TRUE;
+    }
+
+    return GL_FALSE;
+}
+
+static void tex_hwrelock(GLcontext context, GLboolean locked)
+{
+    if (locked)
+    {
+        context->w3dLocked = W3D_LockHardware(context->w3dContext) == W3D_SUCCESS;
+
+        if (!context->w3dLocked)
+            context->SmartLock = GL_FALSE;
+    }
+}
+#else
+#define tex_hwunlock(c) (GL_FALSE)
+#define tex_hwrelock(c, l) ((void)0)
+#endif
+
+void GLDeleteTextures(GLcontext context, GLsizei n, const GLuint *textures)
+{
+    const GLboolean locked = tex_hwunlock(context);
+
+    tex_delete(context, n, textures);
+
+    tex_hwrelock(context, locked);
+}
+
 void GLBindTexture(GLcontext context, GLenum target, GLuint texture)
 {
     W3D_Context *w3d = context->w3dContext;
@@ -823,6 +1101,7 @@ void GLBindTexture(GLcontext context, GLenum target, GLuint texture)
     obj = context->w3dTexBuffer[texture];
 
     W3D_BindTexture(w3d, 0, obj);
+
     W3D_SetState(w3d, W3D_TEXMAPPING, context->Texture2D_State[0] && obj ? W3D_ENABLE : W3D_DISABLE);
 
     if (obj)
@@ -843,7 +1122,7 @@ void GLTexImage1D(GLcontext context, GLenum target, GLint level, GLint internalf
     GLTexImage2D(context, GL_TEXTURE_2D, level, internalformat, width, 1, border, format, type, pixels);
 }
 
-void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *pixels)
+static void tex_image2d(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *pixels)
 {
     W3D_Context *w3d = context->w3dContext;
     const GLuint name = tex_binding(context);
@@ -1010,14 +1289,6 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
 
     obj = W3D_AllocTexObj(w3d, &w3derr, tt);
 
-    if (!obj && w3derr == W3D_NOGFXMEM)
-    {
-        // drop the driver's vram copies and retry the alloc once
-        W3D_FlushTextures(w3d);
-
-        obj = W3D_AllocTexObj(w3d, &w3derr, tt);
-    }
-
     if (!obj)
     {
         free(mem);
@@ -1043,6 +1314,9 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
     {
         context->TexMemCur -= tex_bytes(old);
 
+        if (name == (GLuint)context->CurrentBinding)
+            W3D_BindTexture(w3d, 0, NULL);
+
         W3D_FreeTexObj(w3d, old);
 
         free(context->w3dTexMemory[name]);
@@ -1060,14 +1334,24 @@ void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalf
     tex_pushparams(context, obj);
     tex_pushenv(context, obj);
 
-    if (!context->ActiveTexture)
+    if (name == (GLuint)context->CurrentBinding)
     {
         W3D_BindTexture(w3d, 0, obj);
+
         W3D_SetState(w3d, W3D_TEXMAPPING, context->Texture2D_State[0] ? W3D_ENABLE : W3D_DISABLE);
     }
 }
 
-void GLTexSubImage2D(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
+void GLTexImage2D(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const GLvoid *pixels)
+{
+    const GLboolean locked = tex_hwunlock(context);
+
+    tex_image2d(context, target, level, internalformat, width, height, border, format, type, pixels);
+
+    tex_hwrelock(context, locked);
+}
+
+static void tex_subimage2d(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
 {
     W3D_Context *w3d = context->w3dContext;
     const GLuint name = tex_binding(context);
@@ -1145,6 +1429,15 @@ void GLTexSubImage2D(GLcontext context, GLenum target, GLint level, GLint xoffse
     tex_rows(context, (const UBYTE *)pixels, sid, sbpp, mem, (ULONG)obj->texfmtsrc, dbpp, width, height, lw * dbpp);
 
     W3D_UpdateTexImage(w3d, obj, context->w3dTexMemory[name] + tex_levoff(obj->texwidth, obj->texheight, dbpp, level), level, tex_palette(context));
+}
+
+void GLTexSubImage2D(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
+{
+    const GLboolean locked = tex_hwunlock(context);
+
+    tex_subimage2d(context, target, level, xoffset, yoffset, width, height, format, type, pixels);
+
+    tex_hwrelock(context, locked);
 }
 
 static UBYTE *tex_fbread(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei height)

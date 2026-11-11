@@ -117,8 +117,6 @@ static void P3DStub_GLMultiDrawElements(GLcontext context, GLenum mode, const GL
 
 static void P3DStub_GLLineStipple(GLcontext context, GLint factor, GLushort pattern) {}
 
-static void P3DStub_GLLineStipple(GLcontext context, GLint factor, GLushort pattern) {}
-
 static void P3DStub_GLGetTexLevelParameteriv(GLcontext context, GLenum target, GLint level, GLenum pname, GLint *params) {}
 
 static void P3DStub_GLGetTexImage(GLcontext context, GLenum target, GLint level, GLenum format, GLenum type, GLvoid *pixels) {}

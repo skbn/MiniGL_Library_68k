@@ -269,6 +269,18 @@ void GLPushAttrib(GLcontext context, GLbitfield mask)
     a->en_tex1d = context->Texture1D_State;
     a->en_texgen_r = context->TextureGenR_State;
     a->en_texgen_q = context->TextureGenQ_State;
+
+    a->polyOffFactor = context->PolygonOffsetFactor;
+    a->polyOffUnits = context->PolygonOffsetUnits;
+    a->depthNear = context->near;
+    a->depthFar = context->far;
+    a->texGenModeS = context->TexGenModeS;
+    a->texGenModeT = context->TexGenModeT;
+
+    memcpy(a->objPlaneS, context->ObjectPlaneS, sizeof a->objPlaneS);
+    memcpy(a->objPlaneT, context->ObjectPlaneT, sizeof a->objPlaneT);
+    memcpy(a->eyePlaneS, context->EyePlaneS, sizeof a->eyePlaneS);
+    memcpy(a->eyePlaneT, context->EyePlaneT, sizeof a->eyePlaneT);
 }
 
 void GLPopAttrib(GLcontext context)
@@ -356,6 +368,7 @@ void GLPopAttrib(GLcontext context)
         MGLSetState(context, GL_CULL_FACE, a->en_cull);
 
         GLPolygonMode(context, GL_FRONT_AND_BACK, (GLenum)a->polyMode);
+        GLPolygonOffset(context, a->polyOffFactor, a->polyOffUnits);
         MGLSetState(context, GL_POLYGON_OFFSET_FILL, a->en_zoff);
         MGLSetState(context, GL_POLYGON_STIPPLE, a->en_polystipple);
     }
@@ -389,6 +402,7 @@ void GLPopAttrib(GLcontext context)
         const GLsizei vp_h = (GLsizei)(2.0f * a->sy);
 
         GLViewport(context, vp_x, vp_y, vp_w, vp_h);
+        GLDepthRange(context, a->depthNear, a->depthFar);
 
         context->ClipFlags = a->clipFlags;
     }
@@ -412,6 +426,14 @@ void GLPopAttrib(GLcontext context)
         MGLSetState(context, GL_TEXTURE_GEN_R, a->en_texgen_r);
         MGLSetState(context, GL_TEXTURE_GEN_Q, a->en_texgen_q);
         MGLSetState(context, GL_TEXTURE_1D, a->en_tex1d);
+
+        context->TexGenModeS = a->texGenModeS;
+        context->TexGenModeT = a->texGenModeT;
+
+        memcpy(context->ObjectPlaneS, a->objPlaneS, sizeof a->objPlaneS);
+        memcpy(context->ObjectPlaneT, a->objPlaneT, sizeof a->objPlaneT);
+        memcpy(context->EyePlaneS, a->eyePlaneS, sizeof a->eyePlaneS);
+        memcpy(context->EyePlaneT, a->eyePlaneT, sizeof a->eyePlaneT);
     }
 
     if (m & GL_LIGHTING_BIT)
@@ -465,7 +487,6 @@ void GLReadBuffer(GLcontext context, GLenum mode)
     case GL_NONE:
     case GL_FRONT:
     case GL_BACK:
-    case GL_FRONT_AND_BACK:
         break;
     default:
         mgl_error(context, GL_INVALID_ENUM);
@@ -1138,7 +1159,7 @@ void GLGetIntegerv(GLcontext context, GLenum pname, GLint *params)
         }
 
         for (i = 0; i < n; i++)
-            params[i] = (GLint)(out[i] + 0.5f);
+            params[i] = (GLint)(out[i] < 0.0f ? out[i] - 0.5f : out[i] + 0.5f);
 
         break;
     }
@@ -1554,7 +1575,10 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
 
     InitRastPort(&rp);
 
-    rp.BitMap = w3d->drawregion;
+    if (context->CurReadBuffer == GL_FRONT && context->w3dScreen && !context->w3dBitMap)
+        rp.BitMap = context->w3dScreen->RastPort.BitMap;
+    else
+        rp.BitMap = w3d->drawregion;
 
     W3D_WaitIdle(w3d);
 
@@ -1585,7 +1609,12 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
     }
 
     if (locked)
+    {
         context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+
+        if (!context->w3dLocked)
+            context->SmartLock = GL_FALSE;
+    }
 
     free(scr);
 }
@@ -1802,7 +1831,6 @@ static void mgl_marker(GLcontext context, GLsizei length, const GLchar *marker)
     context->DebugMarker[n] = 0;
 }
 
-// appends one line to the PROGDIR marker log, silent on any failure
 static void mgl_marker_log(const char *tag, const GLchar *marker, GLsizei n)
 {
     static const char nl = '\n';
@@ -1938,12 +1966,8 @@ void MGLWriteShotPPM(GLcontext context, char *filename)
 
     W3D_Flush(w3d);
 
-    if (!context->w3dLocked && W3D_LockHardware(w3d) != W3D_SUCCESS)
-    {
-        free(scr);
-        Close(f);
-        return;
-    }
+    if (context->w3dLocked)
+        W3D_UnLockHardware(w3d);
 
     InitRastPort(&rp);
 
@@ -1978,8 +2002,13 @@ void MGLWriteShotPPM(GLcontext context, char *filename)
         Write(f, scr, w * 3);
     }
 
-    if (!context->w3dLocked)
-        W3D_UnLockHardware(w3d);
+    if (context->w3dLocked)
+    {
+        context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+
+        if (!context->w3dLocked)
+            context->SmartLock = GL_FALSE;
+    }
 
     free(scr);
 
@@ -2061,7 +2090,12 @@ static void px_blit(GLcontext context, GLint kind, const GLvoid *src, GLint sw, 
     // buffered draws must land before direct writes, keep the GL order
     W3D_Flush(w3d);
 
-    if (!locked && W3D_LockHardware(w3d) != W3D_SUCCESS)
+    if (kind == 0)
+    {
+        if (locked)
+            W3D_UnLockHardware(w3d);
+    }
+    else if (!locked && W3D_LockHardware(w3d) != W3D_SUCCESS)
     {
         free(row);
         return;
@@ -2187,7 +2221,12 @@ static void px_blit(GLcontext context, GLint kind, const GLvoid *src, GLint sw, 
     if (kind == 0)
     {
         if (locked)
+        {
             context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+
+            if (!context->w3dLocked)
+                context->SmartLock = GL_FALSE;
+        }
     }
     else if (!locked)
         W3D_UnLockHardware(w3d);
@@ -2463,13 +2502,14 @@ void GLCopyPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
         struct RastPort rp;
 
         InitRastPort(&rp);
-        rp.BitMap = w3d->drawregion;
 
-        if (!locked && W3D_LockHardware(w3d) != W3D_SUCCESS)
-        {
-            free(img);
-            return;
-        }
+        if (context->CurReadBuffer == GL_FRONT && context->w3dScreen && !context->w3dBitMap)
+            rp.BitMap = context->w3dScreen->RastPort.BitMap;
+        else
+            rp.BitMap = w3d->drawregion;
+
+        if (locked)
+            W3D_UnLockHardware(w3d);
 
         for (r = 0; r < height; r++)
         {
@@ -2480,6 +2520,14 @@ void GLCopyPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
                 continue;
 
             ReadPixelArray(drow, 0, 0, width * 4, &rp, x, (GLint)w3d->height - 1 - glrow, width, 1, RECTFMT_RGBA);
+        }
+
+        if (locked)
+        {
+            context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+
+            if (!context->w3dLocked)
+                context->SmartLock = GL_FALSE;
         }
     }
     else
@@ -2515,7 +2563,11 @@ void GLCopyPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
 void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, const GLubyte *bitmap)
 {
     W3D_Context *w3d = context->w3dContext;
-    const GLint rowbytes = (width + 7) >> 3;
+    const GLint ualign = context->UnpackAlign > 0 ? context->UnpackAlign : 1;
+    const GLint rowlen = context->CurUnpackRowLength > 0 ? context->CurUnpackRowLength : width;
+    const GLint stride = (((rowlen + 7) >> 3) + ualign - 1) / ualign * ualign;
+    const GLint skip = context->CurUnpackSkipPixels;
+    const UBYTE *src;
     UBYTE *rbuf;
     UBYTE px[4];
     struct RastPort rp;
@@ -2556,6 +2608,7 @@ void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, G
         memcpy(rbuf + i * 4, px, 4);
 
     InitRastPort(&rp);
+
     rp.BitMap = w3d->drawregion;
 
     const GLint rx = (GLint)context->RasterPos[0] - (GLint)xorig;
@@ -2564,19 +2617,15 @@ void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, G
 
     W3D_Flush(w3d);
 
-    if (!locked && W3D_LockHardware(w3d) != W3D_SUCCESS)
-    {
-        free(rbuf);
+    if (locked)
+        W3D_UnLockHardware(w3d);
 
-        context->RasterPos[0] += xmove;
-        context->RasterPos[1] -= ymove;
-        return;
-    }
+    src = bitmap + context->CurUnpackSkipRows * stride;
 
     // bitmap row 0 is the bottom row, screen y climbs
     for (r = 0; r < height; r++)
     {
-        const UBYTE *sline = bitmap + r * rowbytes;
+        const UBYTE *sline = src + r * stride;
         const GLint screen_y = ry - r;
         GLint run = -1;
         GLint c;
@@ -2586,7 +2635,8 @@ void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, G
 
         for (c = 0; c <= width; c++)
         {
-            const GLint bit = c < width && (context->CurUnpackLsbFirst ? (sline[c >> 3] >> (c & 7)) : (sline[c >> 3] >> (7 - (c & 7)))) & 1;
+            const GLint p = c + skip;
+            const GLint bit = c < width && (context->CurUnpackLsbFirst ? (sline[p >> 3] >> (p & 7)) : (sline[p >> 3] >> (7 - (p & 7)))) & 1;
 
             if (bit && run < 0)
                 run = c;
@@ -2600,8 +2650,13 @@ void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, G
         }
     }
 
-    if (!locked)
-        W3D_UnLockHardware(w3d);
+    if (locked)
+    {
+        context->w3dLocked = W3D_LockHardware(w3d) == W3D_SUCCESS;
+
+        if (!context->w3dLocked)
+            context->SmartLock = GL_FALSE;
+    }
 
     free(rbuf);
 

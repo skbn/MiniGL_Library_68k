@@ -75,6 +75,8 @@ void TMA_Stop(LockTimeHandle *handle);
 double TMA_GetTime(LockTimeHandle *handle);
 
 void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final);
+void d_SubmitArray(GLcontext context, GLint first);
+void va_StageColors(GLcontext context, GLuint first, GLuint count, GLuint slot0);
 void va_Stage(GLcontext context, GLuint index, GLuint slot);
 void va_StageRange(GLcontext context, GLuint first, GLuint count, GLuint slot0);
 void va_bindptr(GLcontext context);

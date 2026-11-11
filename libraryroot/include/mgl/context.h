@@ -322,6 +322,7 @@ typedef struct MGLMaterial_t
     GLfloat Shininess;
 } MGLMaterial;
 
+#ifndef USE_MGLAPI
 struct GLcontext_t
 {
     /*
@@ -1055,5 +1056,7 @@ struct GLcontext_t
         context->TextureNr = !(context->TextureNr);     \
     else                                                \
         context->ProjectionNr = !(context->ProjectionNr)
+
+#endif /* USE_MGLAPI */
 
 #endif

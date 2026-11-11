@@ -31,4 +31,6 @@ cp $B/stock/minigl.library minigl.library
 
 (cd libraryroot && make -f Makefile_dispatch_classic.gcc CLASSIC_SRC=../mglQ3 CPU=68020-60 ../libminigl.a) || exit
 
+cp libminigl.a /opt/amiga/m68k-amigaos/lib/ || exit
+
 exit 0

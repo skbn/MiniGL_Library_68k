@@ -52,7 +52,7 @@ extern "C"
     typedef unsigned int GLuint;
     typedef unsigned int GLboolean;
     typedef long GLsizei;
-    typedef long GLintptr;      /* buffer objects (GL 1.5) */
+    typedef long GLintptr; /* buffer objects (GL 1.5) */
     typedef long GLsizeiptr;
     typedef long GLintptrARB;
     typedef long GLsizeiptrARB;
@@ -69,7 +69,7 @@ extern "C"
             notes on the members that carry real ones
     */
 
-#define MAX_TEXUNIT 16
+#define MAX_TEXUNIT 2
 
     /*
      * GL TOKENS CARRY OPENGL'S OWN VALUES (2026-10-01).
@@ -1374,15 +1374,15 @@ extern "C"
 #define GL_DYNAMIC_COPY_ARB GL_DYNAMIC_COPY
 #endif
 
-void GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers);
-void GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers);
-GLboolean GLIsBuffer(GLcontext context, GLuint buffer);
-void GLBindBuffer(GLcontext context, GLenum target, GLuint buffer);
-void GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
-void GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data);
-void GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params);
-GLvoid * GLMapBuffer(GLcontext context, GLenum target, GLenum access);
-GLboolean GLUnmapBuffer(GLcontext context, GLenum target);
+    void GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers);
+    void GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers);
+    GLboolean GLIsBuffer(GLcontext context, GLuint buffer);
+    void GLBindBuffer(GLcontext context, GLenum target, GLuint buffer);
+    void GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
+    void GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data);
+    void GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    GLvoid *GLMapBuffer(GLcontext context, GLenum target, GLenum access);
+    GLboolean GLUnmapBuffer(GLcontext context, GLenum target);
 
 #ifndef USE_MGLAPI
 

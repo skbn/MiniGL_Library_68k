@@ -66,7 +66,7 @@ extern "C"
 */
 
 /* V29 / dispatch ABI 5: exact public SDK token values. */
-#define MAX_TEXUNIT 16 /* W3D_MAX_TMU, HW serves unit-0, extra units are emulated passes */
+#define MAX_TEXUNIT 2 /* unit-0 goes to HW, unit-1 is one emulated extra pass */
 #define GL_BASE 0x7000
 #define GL_NO_ERROR 0x0000
 #define GL_ALPHA 0x1906

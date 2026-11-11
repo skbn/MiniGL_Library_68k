@@ -295,6 +295,16 @@ typedef struct
     GLboolean en_tex1d;
     GLboolean en_texgen_r;
     GLboolean en_texgen_q;
+    GLfloat polyOffFactor;
+    GLfloat polyOffUnits;
+    GLdouble depthNear;
+    GLdouble depthFar;
+    GLenum texGenModeS;
+    GLenum texGenModeT;
+    GLfloat objPlaneS[4];
+    GLfloat objPlaneT[4];
+    GLfloat eyePlaneS[4];
+    GLfloat eyePlaneT[4];
 } MGLAttrib;
 
 #if 0

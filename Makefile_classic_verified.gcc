@@ -21,6 +21,8 @@ FAST_MATH ?= 0
 LIB_VER ?= 30
 LIB_REV ?= 0
 
+#FLAGS += -DMGL_NO_TEX_HWUNLOCK
+
 ifeq ($(FAST_MATH),0)
 MATH_FLAGS := -fno-fast-math
 MATH_SUFFIX := -nofastmath

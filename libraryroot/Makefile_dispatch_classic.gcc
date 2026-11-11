@@ -24,13 +24,13 @@ classic_backend:
 	$(MAKE) -C $(CLASSIC_SRC) CC=$(CC) AR=$(AR) RANLIB=$(RANLIB) CPU=$(CPU) OBJDIR=$(Q3_OBJDIR) LIBNAME=lib/libmgl-q3.a
 $(OBJDIR) $(EXOBJDIR) $(OUTDIR) $(BINDIR) lib:
 	mkdir -p $@
-$(OBJDIR)/%.o: library/%.c | $(OBJDIR)
+$(OBJDIR)/%.o: library/%.c $(DISPATCH_HDRS) | $(OBJDIR)
 	$(CC) $(LIB_CFLAGS) -c $< -o $@
 $(OUTDIR)/minigl.library: classic_backend $(LIB_OBJS) | $(OUTDIR)
 	$(CC) -nostdlib -nostartfiles -nodefaultlibs -noixemul -o $@ -Wl,--start-group $(LIB_OBJS) $(CLASSIC_LIB) -lm -lgcc -Wl,--end-group
-$(EXOBJDIR)/minigl_base.o: client/minigl_base.c | $(EXOBJDIR)
+$(EXOBJDIR)/minigl_base.o: client/minigl_base.c $(DISPATCH_HDRS) | $(EXOBJDIR)
 	$(CC) $(EX_CFLAGS) -c $< -o $@
-$(EXOBJDIR)/minigl_open.o: client/minigl_open.c | $(EXOBJDIR)
+$(EXOBJDIR)/minigl_open.o: client/minigl_open.c $(DISPATCH_HDRS) | $(EXOBJDIR)
 	$(CC) $(EX_CFLAGS) -c $< -o $@
 $(EXOBJDIR)/minigl_dispatch_stub_gcc.o: client/minigl_dispatch_stub_gcc.s | $(EXOBJDIR)
 	$(CC) -m$(CPU) -c $< -o $@

@@ -1126,7 +1126,12 @@ static void d_emit_tris(GLcontext context, const UWORD *in, GLuint n, GLuint ora
         const GLuint n3 = n - n % 3;
 
         if (n3)
-            W3D_DrawElements(context->w3dContext, W3D_PRIMITIVE_TRIANGLES, W3D_INDEX_UWORD, n3, in ? (UWORD *)in : context->IdentIdx);
+        {
+            if (in)
+                W3D_DrawElements(context->w3dContext, W3D_PRIMITIVE_TRIANGLES, W3D_INDEX_UWORD, n3, (UWORD *)in);
+            else
+                W3D_DrawArray(context->w3dContext, W3D_PRIMITIVE_TRIANGLES, 0, n3);
+        }
 
         return;
     }
@@ -1969,7 +1974,7 @@ void dx_unlock(GLcontext context, int st)
 #endif
 }
 
-void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final)
+static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final, GLint colorfirst)
 {
     const GLuint n = in ? icount : context->VertexBufferPointer;
     const GLuint nv = context->VertexBufferPointer;
@@ -2051,6 +2056,13 @@ void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final
         context->LockOrall = worall;
     }
 
+    if (colorfirst >= 0 && orall)
+    {
+        va_StageColors(context, (GLuint)colorfirst, nv, 0);
+
+        colorfirst = -1;
+    }
+
     // one scan per submit decides uniform vs per-prim colors under flat
     d_flatvar = 0;
     d_flatvalid = 0;
@@ -2124,7 +2136,21 @@ void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final
                     vb[i].v.color = context->LitBack[i];
             }
 
+            if (colorfirst >= 0)
+            {
+                const MGLAPointer *ap = NULL;
+                ULONG cm;
+
+                ap = &context->ArrayPointer;
+                cm = va_colormode(context);
+
+                W3D_ColorPointer(context->w3dContext, ap->colors + (GLuint)colorfirst * ap->colorstride, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE), 0);
+            }
+
             d_emit(context, in, n, orall, final);
+
+            if (colorfirst >= 0)
+                W3D_ColorPointer(context->w3dContext, &vb[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA, 0);
 
             for (k = 1; k <= context->TCopyMax; k++)
             {
@@ -2338,4 +2364,14 @@ void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final
 
     context->VertexBufferPointer = keep;
     context->EmitBase = keep;
+}
+
+void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final)
+{
+    d_submit(context, in, icount, final, -1);
+}
+
+void d_SubmitArray(GLcontext context, GLint first)
+{
+    d_submit(context, NULL, 0, GL_TRUE, first);
 }

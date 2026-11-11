@@ -361,9 +361,9 @@ void ef_Run(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GL
             v1 = EF_I(i + 1);
             v2 = EF_I(i + 2);
 
-            ef_edge(context, eb, &epos, v0, v1, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v1, v2, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v2, v0, efcap, NULL, 0);
+            ef_edge(context, eb, &epos, v0, v1, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v1, v2, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v2, v0, efcap, efp0, efstride);
         }
 
         break;
@@ -375,9 +375,9 @@ void ef_Run(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GL
             v1 = EF_I(i);
             v2 = EF_I(i + 1);
 
-            ef_edge(context, eb, &epos, v0, v1, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v1, v2, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v2, v0, efcap, NULL, 0);
+            ef_edge(context, eb, &epos, v0, v1, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v1, v2, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v2, v0, efcap, efp0, efstride);
         }
 
         break;
@@ -406,10 +406,10 @@ void ef_Run(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GL
             v2 = EF_I(i + 2);
             v3 = EF_I(i + 3);
 
-            ef_edge(context, eb, &epos, v0, v1, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v1, v3, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v3, v2, efcap, NULL, 0);
-            ef_edge(context, eb, &epos, v2, v0, efcap, NULL, 0);
+            ef_edge(context, eb, &epos, v0, v1, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v1, v3, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v3, v2, efcap, efp0, efstride);
+            ef_edge(context, eb, &epos, v2, v0, efcap, efp0, efstride);
         }
 
         break;
@@ -559,7 +559,7 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
         const GLuint w0 = locked ? vp : (vp > (wsize >> 1) ? vp - (wsize >> 1) : 0);
         const GLuint wspan = locked ? context->LockCount : wsize;
         const GLuint seeds = pos ? nseed : 0;
-        const GLuint slab = (GLuint)count - pos < cap - seeds ? (GLuint)count - pos : cap - seeds;
+        GLuint wmin = vp;
         GLuint w1 = w0;
         GLuint exn = seeds;
         GLuint len = 0;
@@ -584,28 +584,6 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
         for (e = 0; e < seeds; e++)
             ib[e] = (UWORD)e;
 
-        // raw indices are converted once per slice, the scan remaps them in place
-        switch (type)
-        {
-        case GL_UNSIGNED_BYTE:
-            for (e = 0; e < slab; e++)
-                ib[seeds + e] = ((const GLubyte *)indices)[pos + e];
-
-            break;
-
-        case GL_UNSIGNED_SHORT:
-            for (e = 0; e < slab; e++)
-                ib[seeds + e] = ((const UWORD *)indices)[pos + e];
-
-            break;
-
-        default:
-            for (e = 0; e < slab; e++)
-                ib[seeds + e] = (UWORD)((const ULONG *)indices)[pos + e];
-
-            break;
-        }
-
         if (locked)
         {
             // lock membership needs no window tracking
@@ -621,7 +599,7 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
                         break;
                     }
 
-                    v = ib[k + e];
+                    v = ve_at(type, indices, pos + len + e);
 
                     if (v - w0 < wspan)
                         s = MGL_EXTRA_MAX + (v - w0);
@@ -660,11 +638,14 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
                         break;
                     }
 
-                    v = ib[k + e];
+                    v = ve_at(type, indices, pos + len + e);
 
                     if (v - w0 < wspan)
                     {
                         s = MGL_EXTRA_MAX + (v - w0);
+
+                        if (v < wmin)
+                            wmin = v;
 
                         if (v > w1)
                             w1 = v;
@@ -696,9 +677,20 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
 
         if (!locked)
         {
-            va_StageRange(context, w0, w1 - w0 + 1, MGL_EXTRA_MAX);
+            const GLuint shift = wmin - w0;
 
-            context->VertexBufferPointer = MGL_EXTRA_MAX + (w1 - w0 + 1);
+            if (shift)
+            {
+                for (e = seeds; e < seeds + len; e++)
+                {
+                    if (ib[e] >= MGL_EXTRA_MAX)
+                        ib[e] = (UWORD)(ib[e] - shift);
+                }
+            }
+
+            va_StageRange(context, wmin, w1 - wmin + 1, MGL_EXTRA_MAX);
+
+            context->VertexBufferPointer = MGL_EXTRA_MAX + (w1 - wmin + 1);
         }
         else
             context->VertexBufferPointer = MGL_EXTRA_MAX + context->LockCount;

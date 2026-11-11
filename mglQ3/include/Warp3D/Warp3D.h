@@ -752,7 +752,7 @@ typedef struct
 
 /* Color Buffer defines */
 #define W3D_COLOR_FLOAT (0x01 << 30)
-#define W3D_COLOR_UBYTE (0x02 << 30)
+#define W3D_COLOR_UBYTE (0x02U << 30)
 
 #define W3D_CMODE_RGB 0x01
 #define W3D_CMODE_BGR 0x02

@@ -197,13 +197,15 @@ GLint GLUBuild2DMipmaps(GLcontext context, GLenum target, GLint internalFormat, 
     if (height - (h >> 1) < h - height)
         h >>= 1;
 
-    pool = (UBYTE *)malloc((size_t)w * (size_t)h * 8);
+    const size_t fsz = ((size_t)width * (size_t)height > (size_t)w * (size_t)h ? (size_t)width * (size_t)height : (size_t)w * (size_t)h) * 4;
+
+    pool = (UBYTE *)malloc(fsz * 2);
 
     if (!pool)
         return GLU_OUT_OF_MEMORY;
 
     cur = pool;
-    next = pool + (size_t)w * (size_t)h * 4;
+    next = pool + fsz;
 
     tex_decode_pixels(context, data, sid, sbpp, width, height, cur);
 

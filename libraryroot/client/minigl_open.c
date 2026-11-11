@@ -21,6 +21,7 @@ BOOL MiniGLOpen(void)
     }
 
     dispatch = MiniGLGetDispatchTableLVO();
+
     if (!dispatch)
     {
         CloseLibrary(MiniGLBase);
@@ -28,7 +29,7 @@ BOOL MiniGLOpen(void)
         return 0;
     }
 
-    if (dispatch->abiVersion != MINIGL_DISPATCH_ABI_VERSION || dispatch->structSize < sizeof(MGLDispatchTable) || !dispatch->currentContext)
+    if (dispatch->structSize < offsetof(MGLDispatchTable, GLLineWidth))
     {
         CloseLibrary(MiniGLBase);
         MiniGLBase = 0;

@@ -45,6 +45,6 @@ CHECK(classic_lock_enum, MGL_LOCK_AUTOMATIC == 0x7010);
 
 int main(void)
 {
-    puts("PASS: ABI 5 table = 1052 bytes, V23 offsets preserved, Classic enums.");
+    puts("PASS: ABI 5 table = 1056 bytes, V23 offsets preserved, Classic enums.");
     return 0;
 }

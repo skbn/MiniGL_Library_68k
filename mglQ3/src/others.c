@@ -1298,7 +1298,6 @@ void GLPolygonOffset(GLcontext context, GLfloat factor, GLfloat units)
     context->PolygonOffsetUnits = units;
     context->ZOffset = units * MGL_ZO_LSB;
 
-    context->LockStaged = GL_FALSE;
     context->LockXformed = GL_FALSE;
 }
 
@@ -1401,7 +1400,7 @@ void GLReadPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
     GLint r;
     UBYTE *dst = (UBYTE *)pixels;
 
-    if (sid == -2)
+    if (sid == -2 || !vid_ReadyBuffer(context))
         return;
 
     switch (format)
@@ -1911,7 +1910,6 @@ void GLClipControlEXT(GLcontext context, GLenum origin, GLenum depth)
     context->ClipUpperLeft = origin == GL_UPPER_LEFT;
     context->ClipZO = depth == GL_ZERO_TO_ONE;
 
-    context->LockStaged = GL_FALSE;
     context->LockXformed = GL_FALSE;
 }
 
@@ -1945,7 +1943,7 @@ void MGLWriteShotPPM(GLcontext context, char *filename)
     ULONG h;
     ULONG y;
 
-    if (!filename || !w3d || !w3d->drawregion)
+    if (!filename || !w3d || !vid_ReadyBuffer(context) || !w3d->drawregion)
         return;
 
     w = w3d->width;
@@ -2075,7 +2073,7 @@ static void px_blit(GLcontext context, GLint kind, const GLvoid *src, GLint sw, 
     GLint rowsz;
     GLint dr;
 
-    if (!dw || !dh)
+    if (!dw || !dh || !vid_ReadyBuffer(context))
         return;
 
     rowsz = kind == 1 ? (GLint)sizeof(W3D_Double) : 4;
@@ -2470,7 +2468,7 @@ void GLCopyPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei he
         return;
     }
 
-    if (!context->RasterPosValid || !w3d || !w3d->drawregion || !width || !height)
+    if (!context->RasterPosValid || !w3d || !vid_ReadyBuffer(context) || !w3d->drawregion || !width || !height)
         return;
 
     if (kind == 1 && !w3d->zbufferalloc)
@@ -2574,7 +2572,7 @@ void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, G
     GLint i;
     GLint r;
 
-    if (!context->RasterPosValid)
+    if (!context->RasterPosValid || !vid_ReadyBuffer(context))
         return;
 
     if (width < 0 || height < 0)

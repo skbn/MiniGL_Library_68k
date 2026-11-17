@@ -210,6 +210,34 @@ static GLuint cl_pass(GLcontext context, const UWORD *in, GLuint n, UWORD *out, 
     GLuint m = 0;
     GLuint i;
 
+    if (n == 2)
+    {
+        const MGLVertex *cv = &vb[in[0]];
+        const ULONG cout = cv->outcode & plane;
+
+        if (cout && pout)
+            return 0;
+
+        out[0] = in[0];
+        out[1] = in[1];
+
+        if (cout != pout)
+        {
+            if (*freep >= cap)
+                return 0;
+
+            if (cout)
+                edge(context, pv, cv, &vb[*freep]);
+            else
+                edge(context, cv, pv, &vb[*freep]);
+
+            out[cout ? 0 : 1] = (UWORD)(*freep);
+            (*freep)++;
+        }
+
+        return 2;
+    }
+
     for (i = 0; i < n; i++)
     {
         const GLuint cur = in[i];
@@ -267,14 +295,17 @@ GLuint cl_ClipIndex(GLcontext context, const UWORD *in, GLuint n, ULONG orc, UWO
         return 0;
     }
 
-    orc &= context->ClipFlags;
-
     if (orc & MGL_CLIP_NEGW)
     {
+        GLuint i;
+
         m = cl_pass(context, cur, m, dst, MGL_CLIP_NEGW, &free, cl_edge_negw);
         cur = dst;
         dst = dst == lb ? la : lb;
-        orc &= ~MGL_CLIP_NEGW;
+        orc = 0;
+
+        for (i = 0; i < m; i++)
+            orc |= context->VertexBuffer[cur[i]].outcode;
     }
 
     if (m && (orc & MGL_CLIP_LEFT))

@@ -35,17 +35,43 @@ static void d_flatcol(GLcontext context, GLuint prov)
     W3D_SetCurrentColor(context->w3dContext, c);
 }
 
+#define D_FETCH(v, gi)                                                                    \
+    float x, y, z, w;                                                                     \
+    if ((gi) - dslot < dspan)                                                             \
+    {                                                                                     \
+        const GLfloat *df = (const GLfloat *)(dverts + (dbase + (gi) - dslot) * dstride); \
+        x = df[0];                                                                        \
+        y = df[1];                                                                        \
+        z = df[2];                                                                        \
+        w = dsz > 3 ? df[3] : 1.0f;                                                       \
+    }                                                                                     \
+    else                                                                                  \
+    {                                                                                     \
+        x = (v)->bx;                                                                      \
+        y = (v)->by;                                                                      \
+        z = (v)->bz;                                                                      \
+        w = (v)->bw;                                                                      \
+    }
+
+#define D_SETUP()                                              \
+    const UBYTE *const dverts = context->ArrayPointer.verts;   \
+    const GLuint dstride = context->ArrayPointer.vertexstride; \
+    const GLuint dslot = context->DirSlot0;                    \
+    const GLuint dspan = context->DirSpan;                     \
+    const GLuint dbase = context->DirBase;                     \
+    const int dsz = context->ArrVertSize
+
 // transform dispatched once per submit on matrix flags, clip coords stay in bx..bw
-static void d_xgen(MGLVertex *v, const float *m, GLuint n)
+static void d_xgen(GLcontext context, GLuint i0, GLuint n)
 {
+    MGLVertex *v = context->VertexBuffer + i0;
+    const float *m = context->CombinedMatrix.v;
+    D_SETUP();
     GLuint i;
 
     for (i = 0; i < n; i++, v++)
     {
-        const float x = v->bx;
-        const float y = v->by;
-        const float z = v->bz;
-        const float w = v->bw;
+        D_FETCH(v, i0 + i);
 
         v->bx = m[0] * x + m[4] * y + m[8] * z + m[12] * w;
         v->by = m[1] * x + m[5] * y + m[9] * z + m[13] * w;
@@ -54,15 +80,16 @@ static void d_xgen(MGLVertex *v, const float *m, GLuint n)
     }
 }
 
-static void d_xgenw(MGLVertex *v, const float *m, GLuint n)
+static void d_xgenw(GLcontext context, GLuint i0, GLuint n)
 {
+    MGLVertex *v = context->VertexBuffer + i0;
+    const float *m = context->CombinedMatrix.v;
+    D_SETUP();
     GLuint i;
 
     for (i = 0; i < n; i++, v++)
     {
-        const float x = v->bx;
-        const float y = v->by;
-        const float z = v->bz;
+        D_FETCH(v, i0 + i);
 
         v->bx = m[0] * x + m[4] * y + m[8] * z + m[12];
         v->by = m[1] * x + m[5] * y + m[9] * z + m[13];
@@ -71,31 +98,39 @@ static void d_xgenw(MGLVertex *v, const float *m, GLuint n)
     }
 }
 
-static void d_xaff(MGLVertex *v, const float *m, GLuint n)
+static void d_xaff(GLcontext context, GLuint i0, GLuint n)
 {
+    MGLVertex *v = context->VertexBuffer + i0;
+    const float *m = context->CombinedMatrix.v;
+    D_SETUP();
     GLuint i;
 
     for (i = 0; i < n; i++, v++)
     {
-        const float x = v->bx;
-        const float y = v->by;
-        const float z = v->bz;
+        D_FETCH(v, i0 + i);
 
         v->bx = m[0] * x + m[4] * y + m[8] * z + m[12];
         v->by = m[1] * x + m[5] * y + m[9] * z + m[13];
         v->bz = m[2] * x + m[6] * y + m[10] * z + m[14];
+        v->bw = w;
     }
 }
 
-static void d_xdiag(MGLVertex *v, const float *m, GLuint n)
+static void d_xdiag(GLcontext context, GLuint i0, GLuint n)
 {
+    MGLVertex *v = context->VertexBuffer + i0;
+    const float *m = context->CombinedMatrix.v;
+    D_SETUP();
     GLuint i;
 
     for (i = 0; i < n; i++, v++)
     {
-        v->bx = m[0] * v->bx + m[12];
-        v->by = m[5] * v->by + m[13];
-        v->bz = m[10] * v->bz + m[14];
+        D_FETCH(v, i0 + i);
+
+        v->bx = m[0] * x + m[12];
+        v->by = m[5] * y + m[13];
+        v->bz = m[10] * z + m[14];
+        v->bw = w;
     }
 }
 
@@ -1042,6 +1077,13 @@ static void d_outline(GLcontext context, ULONG eprim, const UWORD *in, GLuint n,
     }
 }
 
+static int d_guardband(const MGLVertex *v)
+{
+    const float gw = v->bw * 2.0f;
+
+    return v->outcode && (v->bx > gw || -gw > v->bx || v->by > gw || -gw > v->by);
+}
+
 // reject or clip one tri before its emit
 static int d_classtri(GLcontext context, GLuint a, GLuint b, GLuint d, int cull, ULONG cmask, ULONG cprim, ULONG eprim, UWORD *eb, GLuint *epos)
 {
@@ -1053,7 +1095,7 @@ static int d_classtri(GLcontext context, GLuint a, GLuint b, GLuint d, int cull,
     if (ac)
         return 1;
 
-    if (oc & cmask)
+    if ((oc & cmask) || (oc && (d_guardband(&vb[a]) || d_guardband(&vb[b]) || d_guardband(&vb[d]))))
     {
         if (!(oc & MGL_CLIP_NEGW) && cull && d_backface(context, a, b, d))
             return 1;
@@ -1359,7 +1401,7 @@ static void d_emit_quads(GLcontext context, const UWORD *in, GLuint n, GLuint or
             if (ac)
                 continue;
 
-            if (oc & cmask)
+            if ((oc & cmask) || (oc && (d_guardband(&vb[q0]) || d_guardband(&vb[q1]) || d_guardband(&vb[q2]) || d_guardband(&vb[q3]))))
             {
                 if (!(oc & MGL_CLIP_NEGW) && cull && d_backface(context, q0, q1, q2))
                     continue;
@@ -1459,7 +1501,7 @@ static void d_emit_qstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
             if (ac)
                 continue;
 
-            if (oc & cmask)
+            if ((oc & cmask) || (oc && (d_guardband(&vb[q0]) || d_guardband(&vb[q1]) || d_guardband(&vb[q2]) || d_guardband(&vb[q3]))))
             {
                 if (!(oc & MGL_CLIP_NEGW) && cull && d_backface(context, q0, q1, q3))
                     continue;
@@ -1551,7 +1593,16 @@ static void d_emit_poly(GLcontext context, const UWORD *in, GLuint n, GLuint ora
         return;
     }
 
-    if (orall & cmask)
+    if (orall && !(orall & cmask))
+    {
+        for (i = 0; i < n; i++)
+        {
+            if (d_guardband(&vb[idx[i]]))
+                break;
+        }
+    }
+
+    if ((orall & cmask) || (orall && i < n))
     {
         d_clip_emit(context, pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : W3D_PRIMITIVE_TRIFAN, (UWORD *)idx, n, orall, idx[n - 1]);
         return;
@@ -1636,7 +1687,7 @@ static void d_segemit(GLcontext context, GLuint a, GLuint b, int byv, ULONG cmas
     if (vb[a].outcode & vb[b].outcode)
         return;
 
-    if (oc & cmask)
+    if ((oc & cmask) || (oc && (d_guardband(&vb[a]) || d_guardband(&vb[b]))))
     {
         UWORD l[2];
         UWORD *out;
@@ -1898,6 +1949,9 @@ static void d_lpass(GLcontext context, const UWORD *in, GLuint n, GLuint orall, 
 
 int dx_lock(GLcontext context)
 {
+    if (!vid_ReadyBuffer(context))
+        return -1;
+
 #ifdef AUTOMATIC_LOCKING_ENABLE
     if (context->LockMode == MGL_LOCK_AUTOMATIC && !context->w3dLocked)
     {
@@ -1950,14 +2004,14 @@ int dx_lock(GLcontext context)
 void dx_unlock(GLcontext context, int st)
 {
 #ifdef AUTOMATIC_LOCKING_ENABLE
-    if (st == 2 || (context->LockMode == MGL_LOCK_AUTOMATIC && context->SmartLock))
+    if (st == 2 || (context->LockMode == MGL_LOCK_AUTOMATIC && context->SmartLock && !context->ArraysLocked))
     {
         W3D_UnLockHardware(context->w3dContext);
 
         context->w3dLocked = GL_FALSE;
         context->SmartLock = GL_FALSE;
     }
-    else if (st == 1 && TMA_GetTime(&context->LockTime) > MGL_SMARTLOCK_SECS)
+    else if (st == 1 && context->SmartLock && TMA_GetTime(&context->LockTime) > MGL_SMARTLOCK_SECS)
     {
         W3D_UnLockHardware(context->w3dContext);
 
@@ -1998,7 +2052,8 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
 
     if (context->LockXformed && (!cval || context->Lighting_State || context->TextureGenS_State || context->TextureGenT_State))
     {
-        va_StageRange(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
+        if (!context->DirSpan)
+            va_StageRange(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
 
         context->LockXformed = GL_FALSE;
     }
@@ -2022,18 +2077,23 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
         if (context->CombinedMatrix.flags & MGLMAT_ORTHO)
         {
             if (!(m[1] || m[2] || m[4] || m[6] || m[8] || m[9]))
-                d_xdiag(vb + i0, m, xhi - i0);
+                d_xdiag(context, i0, xhi - i0);
             else
-                d_xaff(vb + i0, m, xhi - i0);
+                d_xaff(context, i0, xhi - i0);
         }
-        else if (context->WOne_Hint)
+        else if (context->WOne_Hint && !(context->DirSpan && context->ArrVertSize == 4))
         {
-            d_xgenw(vb + i0, m, xhi - i0);
+            d_xgenw(context, i0, xhi - i0);
         }
         else
         {
-            d_xgen(vb + i0, m, xhi - i0);
+            d_xgen(context, i0, xhi - i0);
         }
+    }
+    else if (context->DirSpan && !reused)
+    {
+        // identity still needs the raw coords where the projection pass reads them
+        va_StageVerts(context, context->DirBase, context->DirSpan, context->DirSlot0);
     }
 
     // hint consumed for this window, the next stage re-accumulates it
@@ -2144,13 +2204,13 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
                 ap = &context->ArrayPointer;
                 cm = va_colormode(context);
 
-                W3D_ColorPointer(context->w3dContext, ap->colors + (GLuint)colorfirst * ap->colorstride, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE), 0);
+                w3d_cptr(context->w3dContext, ap->colors + (GLuint)colorfirst * ap->colorstride, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE));
             }
 
             d_emit(context, in, n, orall, final);
 
             if (colorfirst >= 0)
-                W3D_ColorPointer(context->w3dContext, &vb[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA, 0);
+                w3d_cptr(context->w3dContext, &vb[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA);
 
             for (k = 1; k <= context->TCopyMax; k++)
             {
@@ -2175,8 +2235,10 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
 
                 context->CurrentBinding = vbname;
 
-                W3D_TexCoordPointer(context->w3dContext, &vb[0].tcoord[k - 1], sizeof(MGLVertex), 0, (int)sizeof(W3D_Float), offw, W3D_TEXCOORD_NORMALIZED);
-                W3D_BindTexture(context->w3dContext, 0, vt);
+                w3d_tcptr(context->w3dContext, &vb[0].tcoord[k - 1], sizeof(MGLVertex), 0, (int)sizeof(W3D_Float), offw, W3D_TEXCOORD_NORMALIZED);
+
+                context->w3dContext->CurrentTex[0] = vt;
+
                 W3D_SetTexEnv(context->w3dContext, vt, penv, penv == W3D_BLEND ? &context->TexEnvColor[k] : NULL);
                 W3D_SetBlendMode(context->w3dContext, psrc, pdst);
                 W3D_SetState(context->w3dContext, W3D_TEXMAPPING, W3D_ENABLE);
@@ -2202,8 +2264,10 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
                 W3D_SetState(context->w3dContext, W3D_TEXMAPPING, (context->Texture2D_State[0] && context->w3dTexBuffer[bind0]) ? W3D_ENABLE : W3D_DISABLE);
                 W3D_SetState(context->w3dContext, W3D_BLENDING, context->Blend_State ? W3D_ENABLE : W3D_DISABLE);
                 W3D_SetBlendMode(context->w3dContext, mgl_blend_src(context->CurBlendSrc), mgl_blend_dst(context->CurBlendDst));
-                W3D_BindTexture(context->w3dContext, 0, context->w3dTexBuffer[bind0]);
-                W3D_TexCoordPointer(context->w3dContext, &vb[0].v.u, sizeof(MGLVertex), 0, 4, -4, W3D_TEXCOORD_NORMALIZED);
+
+                context->w3dContext->CurrentTex[0] = context->w3dTexBuffer[bind0];
+
+                w3d_tcptr(context->w3dContext, &vb[0].v.u, sizeof(MGLVertex), 0, 4, -4, W3D_TEXCOORD_NORMALIZED);
             }
 
             if (ltwo || lspec)

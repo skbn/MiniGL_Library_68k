@@ -37,28 +37,15 @@ static GLint va_esz(GLenum type)
     return 4;
 }
 
-static void va_unlock(GLcontext context)
-{
-    if (context->w3dLocked)
-    {
-        W3D_UnLockHardware(context->w3dContext);
-
-        context->w3dLocked = GL_FALSE;
-        context->SmartLock = GL_FALSE;
-    }
-}
-
 void va_stagebind(GLcontext context)
 {
     W3D_Context *w3d = context->w3dContext;
 
-    va_unlock(context);
-
     context->ArrayClientBound = GL_FALSE;
 
-    W3D_VertexPointer(w3d, context->VertexBuffer, sizeof(MGLVertex), W3D_VERTEX_F_F_D, 0);
-    W3D_TexCoordPointer(w3d, &context->VertexBuffer[0].v.u, sizeof(MGLVertex), 0, 4, -4, W3D_TEXCOORD_NORMALIZED);
-    W3D_ColorPointer(w3d, &context->VertexBuffer[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA, 0);
+    w3d_vptr(w3d, context->VertexBuffer, sizeof(MGLVertex), W3D_VERTEX_F_F_D);
+    w3d_tcptr(w3d, &context->VertexBuffer[0].v.u, sizeof(MGLVertex), 0, 4, -4, W3D_TEXCOORD_NORMALIZED);
+    w3d_cptr(w3d, &context->VertexBuffer[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA);
 }
 
 ULONG va_colormode(GLcontext context)
@@ -98,22 +85,20 @@ void va_bindptr(GLcontext context)
         return;
     }
 
-    va_unlock(context);
-
     context->ArrayClientBound = GL_TRUE;
 
     if (ap->verts && context->ArrVertType == GL_FLOAT && context->ArrVertSize >= 3)
     {
         ap->vertexmode = W3D_VERTEX_F_F_F;
 
-        W3D_VertexPointer(w3d, ap->verts, ap->vertexstride, ap->vertexmode, 0);
+        w3d_vptr(w3d, ap->verts, ap->vertexstride, ap->vertexmode);
     }
 
     if (cs & GLCS_TEXTURE && ap->ctex[0].ptr && ap->ctex[0].type == GL_FLOAT && ap->ctex[0].size >= 3)
     {
         ap->w_off = (ap->ctex[0].size - 1) * (GLint)sizeof(GLfloat);
 
-        W3D_TexCoordPointer(w3d, ap->ctex[0].ptr, ap->ctex[0].stride, 0, sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
+        w3d_tcptr(w3d, ap->ctex[0].ptr, ap->ctex[0].stride, 0, (int)sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
     }
     else
     {
@@ -121,7 +106,7 @@ void va_bindptr(GLcontext context)
 
         ap->w_off = 3 * (GLint)sizeof(GLfloat);
 
-        W3D_TexCoordPointer(w3d, (void *)deftex, 0, 0, sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
+        w3d_tcptr(w3d, (void *)deftex, 0, 0, (int)sizeof(GLfloat), ap->w_off, W3D_TEXCOORD_NORMALIZED);
     }
 
     ULONG cm = 0;
@@ -133,13 +118,13 @@ void va_bindptr(GLcontext context)
     {
         ap->colormode = cm;
 
-        W3D_ColorPointer(w3d, ap->colors, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE), 0);
+        w3d_cptr(w3d, ap->colors, ap->colorstride, cm & W3D_COLOR_UBYTE ? W3D_COLOR_UBYTE : W3D_COLOR_FLOAT, cm & ~(W3D_COLOR_FLOAT | W3D_COLOR_UBYTE));
     }
     else
     {
         ap->colormode = W3D_COLOR_FLOAT | W3D_CMODE_RGBA;
 
-        W3D_ColorPointer(w3d, &context->CurrentColor, 0, W3D_COLOR_FLOAT, W3D_CMODE_RGBA, 0);
+        w3d_cptr(w3d, &context->CurrentColor, 0, W3D_COLOR_FLOAT, W3D_CMODE_RGBA);
     }
 }
 
@@ -165,8 +150,15 @@ void GLEnableClientState(GLcontext context, GLenum cap)
     else
         context->ClientState |= bit;
 
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
+    if (bit == GLCS_VERTEX)
+    {
+        context->LockStaged = GL_FALSE;
+        context->LockXformed = GL_FALSE;
+    }
+    else if (bit == GLCS_COLOR)
+        context->LockCols = GL_FALSE;
+    else if (bit == GLCS_TEXTURE)
+        context->LockTex = GL_FALSE;
 
     if (!context->VertexArrayPipeline)
         va_bindptr(context);
@@ -194,8 +186,15 @@ void GLDisableClientState(GLcontext context, GLenum cap)
     else
         context->ClientState &= ~bit;
 
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
+    if (bit == GLCS_VERTEX)
+    {
+        context->LockStaged = GL_FALSE;
+        context->LockXformed = GL_FALSE;
+    }
+    else if (bit == GLCS_COLOR)
+        context->LockCols = GL_FALSE;
+    else if (bit == GLCS_TEXTURE)
+        context->LockTex = GL_FALSE;
 
     if (!context->VertexArrayPipeline)
         va_bindptr(context);
@@ -256,8 +255,7 @@ void GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, 
     context->ArrayPointer.colorstride = stride ? stride : size * va_esz(type);
     context->ArrColorSize = (GLubyte)size;
     context->ArrColorType = type;
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
+    context->LockCols = GL_FALSE;
 
     if (!context->VertexArrayPipeline)
         va_bindptr(context);
@@ -289,8 +287,7 @@ void GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei strid
     tx->stride = stride ? stride : size * va_esz(type);
     tx->size = (GLubyte)size;
     tx->type = type;
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
+    context->LockTex = GL_FALSE;
 
     if (!context->VertexArrayPipeline && context->ClientActiveTexture == 0)
     {
@@ -317,8 +314,6 @@ void GLNormalPointer(GLcontext context, GLenum type, GLsizei stride, const GLvoi
     context->ArrNormal = (GLubyte *)pointer;
     context->ArrNormalStride = stride ? stride : 3 * va_esz(type);
     context->ArrNormalType = type;
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
 }
 
 // stage unit-k texcoords from its client array into a tcoord slot
@@ -390,11 +385,10 @@ static void va_stagetex(MGLVertex *v, GLuint first, GLuint count, const MGLClien
 }
 
 // fetch a run of client elements into staged slots, type dispatch once per call
-static void va_stagegeometry(GLcontext context, GLuint first, GLuint count, GLuint slot0)
+void va_StageVerts(GLcontext context, GLuint first, GLuint count, GLuint slot0)
 {
     MGLVertex *v = context->VertexBuffer + slot0;
     const MGLAPointer *ap = &context->ArrayPointer;
-    const GLbitfield cs = context->ClientState;
     const GLuint vstride = ap->vertexstride;
     const int vsz = context->ArrVertSize;
     const GLubyte *p = ap->verts + first * vstride;
@@ -484,6 +478,17 @@ static void va_stagegeometry(GLcontext context, GLuint first, GLuint count, GLui
 
         break;
     }
+
+    context->WOne_Hint = wone;
+}
+
+void va_StageTex(GLcontext context, GLuint first, GLuint count, GLuint slot0)
+{
+    MGLVertex *v = context->VertexBuffer + slot0;
+    const MGLAPointer *ap = &context->ArrayPointer;
+    const GLbitfield cs = context->ClientState;
+    const GLubyte *p;
+    GLuint i;
 
     // per-unit current texcoords seed every staged slot array-enabled units overwrite below
     const GLuint tcm = context->TCopyMax;
@@ -607,8 +612,6 @@ static void va_stagegeometry(GLcontext context, GLuint first, GLuint count, GLui
             v[i].q = tq;
         }
     }
-
-    context->WOne_Hint = wone;
 }
 
 void va_StageColors(GLcontext context, GLuint first, GLuint count, GLuint slot0)
@@ -767,7 +770,7 @@ void va_StageColors(GLcontext context, GLuint first, GLuint count, GLuint slot0)
     }
 }
 
-static void va_stagenormals(GLcontext context, GLuint first, GLuint count, GLuint slot0)
+void va_StageNormals(GLcontext context, GLuint first, GLuint count, GLuint slot0)
 {
     MGLVertex *v = NULL;
     const GLubyte *p = NULL;
@@ -867,9 +870,17 @@ static void va_stagenormals(GLcontext context, GLuint first, GLuint count, GLuin
 
 void va_StageRange(GLcontext context, GLuint first, GLuint count, GLuint slot0)
 {
-    va_stagegeometry(context, first, count, slot0);
+    va_StageVerts(context, first, count, slot0);
+    va_StageTex(context, first, count, slot0);
     va_StageColors(context, first, count, slot0);
-    va_stagenormals(context, first, count, slot0);
+    va_StageNormals(context, first, count, slot0);
+}
+
+void va_StageAttrs(GLcontext context, GLuint first, GLuint count, GLuint slot0)
+{
+    va_StageTex(context, first, count, slot0);
+    va_StageColors(context, first, count, slot0);
+    va_StageNormals(context, first, count, slot0);
 }
 
 // fetch one client element into its staged slot
@@ -898,8 +909,6 @@ void GLEdgeFlagPointer(GLcontext context, GLsizei stride, const GLvoid *pointer)
 
     context->EdgeFlagStride = stride ? stride : (GLsizei)sizeof(GLboolean);
     context->EdgeFlagPtr = pointer;
-    context->LockStaged = GL_FALSE;
-    context->LockXformed = GL_FALSE;
 }
 
 void GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count)
@@ -963,11 +972,31 @@ void GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count)
     context->NormalBufferPointer = 0;
     context->LockStaged = GL_FALSE;
     context->LockXformed = GL_FALSE;
+    context->LockCols = GL_FALSE;
+    context->LockTex = GL_FALSE;
+    context->DirSpan = 0;
+    context->WOne_Hint = GL_TRUE;
+
+    // float xyz can feed the transform straight from the client array, lighting and texgen read staged coords
+    const int candirect = context->ArrVertType == GL_FLOAT && context->ArrVertSize >= 3 && !context->Lighting_State && !context->TextureGenS_State && !context->TextureGenT_State;
 
     if (mode == GL_TRIANGLES && (GLuint)count <= context->VertexBufferSize && (cs & GLCS_COLOR) && context->ShadeModel == GL_SMOOTH && context->CurPolygonMode == GL_FILL && !context->CullFace_State && !context->Lighting_State && !context->TextureGenS_State && !context->TextureGenT_State && context->TCopyMax <= 1 && !context->Texture2D_State[1] && !context->mtexArmed && (context->ArrColorType == GL_UNSIGNED_BYTE || context->ArrColorType == GL_FLOAT))
     {
-        va_stagegeometry(context, (GLuint)first, (GLuint)count, 0);
-        va_stagenormals(context, (GLuint)first, (GLuint)count, 0);
+        if (candirect)
+        {
+            context->DirBase = (GLuint)first;
+            context->DirSlot0 = 0;
+            context->DirSpan = (GLuint)count;
+
+            va_StageTex(context, (GLuint)first, (GLuint)count, 0);
+            va_StageNormals(context, (GLuint)first, (GLuint)count, 0);
+        }
+        else
+        {
+            va_StageVerts(context, (GLuint)first, (GLuint)count, 0);
+            va_StageTex(context, (GLuint)first, (GLuint)count, 0);
+            va_StageNormals(context, (GLuint)first, (GLuint)count, 0);
+        }
 
         context->VertexBufferPointer = (GLuint)count;
 
@@ -980,6 +1009,13 @@ void GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count)
     }
 
     ptr = 0;
+
+    if (candirect && (GLuint)count <= context->VertexBufferSize)
+    {
+        context->DirBase = (GLuint)first;
+        context->DirSlot0 = 0;
+        context->DirSpan = (GLuint)count;
+    }
 
     for (i = 0; i < (GLuint)count;)
     {
@@ -999,7 +1035,10 @@ void GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count)
         if (run > context->VertexBufferSize - ptr)
             run = context->VertexBufferSize - ptr;
 
-        va_StageRange(context, (GLuint)first + i, run, ptr);
+        if (context->DirSpan)
+            va_StageAttrs(context, (GLuint)first + i, run, ptr);
+        else
+            va_StageRange(context, (GLuint)first + i, run, ptr);
 
         i += run;
         ptr += run;

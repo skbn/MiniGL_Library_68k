@@ -657,8 +657,13 @@ struct GLcontext_t
     GLboolean LockXformed;  /* staged locked range already holds clip space */
     GLuint LockFirst;       /* locked client array span */
     GLuint LockCount;
-    GLuint LockExtra; /* extra slots staged by the current submit */
-    GLuint LockOrall; /* cached outcode mask of the transformed window */
+    GLuint LockExtra;   /* extra slots staged by the current submit */
+    GLuint LockOrall;   /* cached outcode mask of the transformed window */
+    GLboolean LockCols; /* staged locked range colors are current */
+    GLboolean LockTex;  /* staged locked range texcoords are current */
+    GLuint DirBase;     /* client index feeding the direct vertex window */
+    GLuint DirSlot0;    /* first VertexBuffer slot of that window */
+    GLuint DirSpan;     /* window length, 0 = transform reads staged slots */
 
     GLubyte ArrVertSize; /* client array element sizes for staging */
     GLubyte ArrColorSize;
@@ -785,6 +790,13 @@ struct GLcontext_t
     GLboolean Texture1D_State;
     GLboolean TextureGenR_State;
     GLboolean TextureGenQ_State;
+
+    struct MsgPort *BufferPort;
+    struct ScreenBuffer *BufferPending;
+    
+    GLboolean BufferSafePending;
+    GLboolean BufferDispPending;
+    GLboolean BufferTargetPending;
 };
 
 /*

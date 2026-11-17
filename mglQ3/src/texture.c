@@ -988,7 +988,7 @@ static void tex_delete(GLcontext context, GLsizei n, const GLuint *textures)
         {
             if (w3d)
             {
-                W3D_BindTexture(w3d, 0, NULL);
+                w3d->CurrentTex[0] = NULL;
                 W3D_SetState(w3d, W3D_TEXMAPPING, W3D_DISABLE);
             }
 
@@ -1100,7 +1100,7 @@ void GLBindTexture(GLcontext context, GLenum target, GLuint texture)
 
     obj = context->w3dTexBuffer[texture];
 
-    W3D_BindTexture(w3d, 0, obj);
+    w3d->CurrentTex[0] = obj;
 
     W3D_SetState(w3d, W3D_TEXMAPPING, context->Texture2D_State[0] && obj ? W3D_ENABLE : W3D_DISABLE);
 
@@ -1315,7 +1315,7 @@ static void tex_image2d(GLcontext context, GLenum target, GLint level, GLint int
         context->TexMemCur -= tex_bytes(old);
 
         if (name == (GLuint)context->CurrentBinding)
-            W3D_BindTexture(w3d, 0, NULL);
+            w3d->CurrentTex[0] = NULL;
 
         W3D_FreeTexObj(w3d, old);
 
@@ -1336,7 +1336,7 @@ static void tex_image2d(GLcontext context, GLenum target, GLint level, GLint int
 
     if (name == (GLuint)context->CurrentBinding)
     {
-        W3D_BindTexture(w3d, 0, obj);
+        w3d->CurrentTex[0] = obj;
 
         W3D_SetState(w3d, W3D_TEXMAPPING, context->Texture2D_State[0] ? W3D_ENABLE : W3D_DISABLE);
     }
@@ -1444,6 +1444,9 @@ static UBYTE *tex_fbread(GLcontext context, GLint x, GLint y, GLsizei width, GLs
 {
     const GLint save[5] = {context->CurPackRowLength, context->CurPackSkipPixels, context->CurPackSkipRows, context->CurPackSwapBytes, context->PackAlign};
     UBYTE *buf;
+
+    if (!vid_ReadyBuffer(context))
+        return NULL;
 
     if ((ULONG)width * (ULONG)height > (1UL << 28))
     {

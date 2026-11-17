@@ -346,21 +346,96 @@ void GLScissor(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei heigh
         W3D_SetScissor(context->w3dContext, &context->scissor);
 }
 
-static void vid_CloseDisplay(GLcontext context)
+GLboolean vid_RestoreBuffer(GLcontext context)
+{
+    W3D_Scissor full;
+    W3D_Scissor *eff = NULL;
+
+    if (context->Scissor_State)
+        eff = &context->scissor;
+    else
+    {
+        vid_ScissorFull(context, &full);
+        eff = &full;
+    }
+
+    if (W3D_SetDrawRegion(context->w3dContext, context->Buffers[context->BufNr]->sb_BitMap, 0, eff) != W3D_SUCCESS)
+    {
+        mgl_error(context, GL_INVALID_OPERATION);
+        return GL_FALSE;
+    }
+
+    context->BufferTargetPending = GL_FALSE;
+
+    return GL_TRUE;
+}
+
+static void vid_WaitBuffers(GLcontext context)
+{
+    struct Message *msg = NULL;
+
+    while (context->BufferSafePending || context->BufferDispPending)
+    {
+        msg = GetMsg(context->BufferPort);
+
+        if (!msg)
+        {
+            WaitPort(context->BufferPort);
+            continue;
+        }
+
+        if (msg == &context->BufferPending->sb_DBufInfo->dbi_SafeMessage)
+            context->BufferSafePending = GL_FALSE;
+
+        if (msg == &context->BufferPending->sb_DBufInfo->dbi_DispMessage)
+            context->BufferDispPending = GL_FALSE;
+    }
+
+    context->BufferPending = NULL;
+}
+
+static GLboolean vid_SwitchBuffer(GLcontext context, int buffer)
+{
+    struct ScreenBuffer *sb = context->Buffers[buffer];
+    int attempt;
+
+    vid_WaitBuffers(context);
+    
+    WaitBlit();
+
+    context->BufferPending = sb;
+    context->BufferSafePending = GL_TRUE;
+    context->BufferDispPending = GL_TRUE;
+
+    for (attempt = 0; attempt < 50; attempt++)
+    {
+        if (ChangeScreenBuffer(context->w3dScreen, sb))
+            return GL_TRUE;
+
+        WaitTOF();
+    }
+
+    context->BufferSafePending = GL_FALSE;
+    context->BufferDispPending = GL_FALSE;
+    context->BufferPending = NULL;
+
+    return GL_FALSE;
+}
+
+static void vid_FreeBuffers(GLcontext context)
 {
     int i;
 
-    vid_W3DTeardown(context);
+    vid_WaitBuffers(context);
+    vid_DeletePointer(context->w3dWindow);
 
-    Delay(MGL_CLOSE_DELAY);
-
-    if (context->Buffers[0])
+    if (context->w3dWindow)
     {
-        context->Buffers[0]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = NULL;
-
-        while (!ChangeScreenBuffer(context->w3dScreen, context->Buffers[0]))
-            ;
+        CloseWindow(context->w3dWindow);
+        context->w3dWindow = NULL;
     }
+
+    WaitBlit();
 
     for (i = 0; i < context->NumBuffers; i++)
     {
@@ -370,13 +445,20 @@ static void vid_CloseDisplay(GLcontext context)
         context->Buffers[i] = NULL;
     }
 
-    vid_DeletePointer(context->w3dWindow);
-
-    if (context->w3dWindow)
+    if (context->BufferPort)
     {
-        CloseWindow(context->w3dWindow);
-        context->w3dWindow = NULL;
+        DeleteMsgPort(context->BufferPort);
+        context->BufferPort = NULL;
     }
+}
+
+static void vid_CloseDisplay(GLcontext context)
+{
+    if (context->w3dContext)
+        W3D_WaitIdle(context->w3dContext);
+
+    vid_W3DTeardown(context);
+    vid_FreeBuffers(context);
 
     if (context->w3dScreen)
     {
@@ -466,6 +548,14 @@ static GLboolean vid_OpenDisplay(GLcontext context, int pw, int ph, ULONG id)
         return GL_FALSE;
     }
 
+    context->BufferPort = CreateMsgPort();
+
+    if (!context->BufferPort)
+    {
+        vid_CloseDisplay(context);
+        return GL_FALSE;
+    }
+
     context->NumBuffers = newNumberOfBuffers;
     context->Buffers[0] = AllocScreenBuffer(context->w3dScreen, NULL, SB_SCREEN_BITMAP);
 
@@ -505,24 +595,47 @@ static GLboolean vid_OpenDisplay(GLcontext context, int pw, int ph, ULONG id)
 
     for (i = 0; i < context->NumBuffers; i++)
     {
-        context->Buffers[i]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = NULL;
+        context->Buffers[i]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = context->BufferPort;
+        context->Buffers[i]->sb_DBufInfo->dbi_DispMessage.mn_ReplyPort = context->BufferPort;
+    }
 
-        while (!ChangeScreenBuffer(context->w3dScreen, context->Buffers[i]))
-            ;
+    for (i = 0; i < context->NumBuffers; i++)
+    {
+        if (i != 0)
+        {
+            if (!vid_SwitchBuffer(context, i))
+            {
+                vid_CloseDisplay(context);
+                return GL_FALSE;
+            }
+
+            vid_WaitBuffers(context);
+        }
 
         EraseRect(context->w3dWindow->RPort, context->w3dWindow->BorderLeft, context->w3dWindow->BorderTop, context->w3dWindow->Width - context->w3dWindow->BorderLeft - context->w3dWindow->BorderRight - 1, context->w3dWindow->Height - context->w3dWindow->BorderTop - context->w3dWindow->BorderBottom - 1);
     }
 
-    context->Buffers[0]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = NULL;
+    if (context->NumBuffers > 1)
+    {
+        if (!vid_SwitchBuffer(context, 0))
+        {
+            vid_CloseDisplay(context);
+            return GL_FALSE;
+        }
 
-    while (!ChangeScreenBuffer(context->w3dScreen, context->Buffers[0]))
-        ;
+        vid_WaitBuffers(context);
+    }
 
     GLScissor(context, 0, 0, context->w3dContext->width, context->w3dContext->height);
 
     vid_ScissorFull(context, &full);
 
-    W3D_SetDrawRegion(context->w3dContext, context->NumBuffers > 1 ? context->Buffers[context->BufNr]->sb_BitMap : context->w3dScreen->RastPort.BitMap, 0, &full);
+    if (W3D_SetDrawRegion(context->w3dContext, context->NumBuffers > 1 ? context->Buffers[context->BufNr]->sb_BitMap : context->w3dScreen->RastPort.BitMap, 0, &full) != W3D_SUCCESS)
+    {
+        vid_CloseDisplay(context);
+        return GL_FALSE;
+    }
+
     W3D_SetScissor(context->w3dContext, &full);
 
     vid_Pointer(context->w3dWindow);
@@ -916,6 +1029,9 @@ GLboolean MGLInitContext(GLcontext context)
     W3D_TexCoordPointer(w3d, &context->VertexBuffer[0].v.u, sizeof(MGLVertex), 0, 4, -4, W3D_TEXCOORD_NORMALIZED);
     W3D_ColorPointer(w3d, &context->VertexBuffer[0].v.color, sizeof(MGLVertex), W3D_COLOR_FLOAT, W3D_CMODE_RGBA, 0);
 
+    w3d->CPFlags = 0;
+    w3d->VPFlags = 0;
+
     W3D_BindTexture(w3d, 0, NULL);
 
     context->LineWidth = 1.0f;
@@ -1275,10 +1391,17 @@ void *MGLGetWindowHandle(GLcontext context)
 // intuition-side cleanup only
 void MGLEmergencyCloseScreen(GLcontext context)
 {
-    int i;
-
     if (context->externalWindow)
         return;
+
+    if (!context->w3dBitMap)
+    {
+        if (context->w3dContext)
+            W3D_WaitIdle(context->w3dContext);
+
+        vid_W3DTeardown(context);
+        vid_FreeBuffers(context);
+    }
 
     if (context->w3dWindow)
     {
@@ -1301,22 +1424,6 @@ void MGLEmergencyCloseScreen(GLcontext context)
 
     if (context->w3dScreen)
     {
-        if (context->Buffers[0])
-        {
-            context->Buffers[0]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = NULL;
-
-            ChangeScreenBuffer(context->w3dScreen, context->Buffers[0]);
-        }
-
-        for (i = 0; i < context->NumBuffers; i++)
-        {
-            if (context->Buffers[i])
-            {
-                FreeScreenBuffer(context->w3dScreen, context->Buffers[i]);
-                context->Buffers[i] = NULL;
-            }
-        }
-
         CloseScreen(context->w3dScreen);
         context->w3dScreen = NULL;
     }
@@ -1325,6 +1432,10 @@ void MGLEmergencyCloseScreen(GLcontext context)
 void mglChooseGuardBand(GLboolean flag)
 {
     newGuardBand = flag;
+
+    // clipFlags are rebuilt from it on the next glViewport
+    if (mini_CurrentContext)
+        mini_CurrentContext->GuardBand = flag;
 }
 
 void mglChooseVertexBufferSize(int size)
@@ -1443,7 +1554,7 @@ void GLClear(GLcontext context, GLbitfield mask)
         return;
     }
 
-    if (!mask)
+    if (!mask || !vid_ReadyBuffer(context))
         return;
 
     locked = context->w3dLocked;
@@ -1479,6 +1590,9 @@ GLboolean MGLLockBack(GLcontext context, MGLLockInfo *info)
 {
     ULONG error = W3D_SUCCESS;
 
+    if (!vid_ReadyBuffer(context))
+        return GL_FALSE;
+
     if (!context->w3dLocked)
         error = W3D_LockHardware(context->w3dContext);
 
@@ -1506,6 +1620,9 @@ GLboolean MGLLockBack(GLcontext context, MGLLockInfo *info)
 
 GLboolean MGLLockDisplay(GLcontext context)
 {
+    if (!vid_ReadyBuffer(context))
+        return GL_FALSE;
+
     if (context->w3dLocked)
         return GL_TRUE;
 
@@ -1548,8 +1665,9 @@ void MGLEnableSync(GLcontext context, GLboolean enable)
 void MGLSwitchDisplay(GLcontext context)
 {
     int nowbuf;
-    W3D_Scissor full;
-    W3D_Scissor *eff;
+
+    if (!vid_ReadyBuffer(context))
+        return;
 
     W3D_Flush(context->w3dContext);
     W3D_FlushFrame(context->w3dContext);
@@ -1569,30 +1687,28 @@ void MGLSwitchDisplay(GLcontext context)
     if (!context->w3dBitMap)
     {
         // fullscreen, rotate draw buffers
+        W3D_WaitIdle(context->w3dContext);
+
+        if (context->NumBuffers > 1)
+        {
+            if (!vid_SwitchBuffer(context, nowbuf))
+                return;
+
+            if (context->NumBuffers == 2 || context->DoSync)
+                vid_WaitBuffers(context);
+        }
+
         context->BufNr++;
 
         if (context->BufNr >= context->NumBuffers)
             context->BufNr = 0;
 
-        context->Buffers[nowbuf]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = NULL;
+        context->BufferTargetPending = GL_TRUE;
 
-        while (!ChangeScreenBuffer(context->w3dScreen, context->Buffers[nowbuf]))
-            ;
+        if (!vid_ReadyBuffer(context))
+            return;
 
-        if (context->Scissor_State)
-        {
-            eff = &context->scissor;
-        }
-        else
-        {
-            vid_ScissorFull(context, &full);
-
-            eff = &full;
-        }
-
-        W3D_SetDrawRegion(context->w3dContext, context->Buffers[context->BufNr]->sb_BitMap, 0, eff);
-
-        if (context->DoSync)
+        if (context->DoSync && context->NumBuffers == 1)
             WaitBOVP(&context->w3dScreen->ViewPort);
     }
     else
@@ -1638,7 +1754,6 @@ void MGLSetState(GLcontext context, GLenum cap, GLboolean flag)
     {
     case GL_POLYGON_OFFSET_FILL:
         context->PolygonOffsetFill_State = flag;
-        context->LockStaged = GL_FALSE;
         context->LockXformed = GL_FALSE;
         break;
 

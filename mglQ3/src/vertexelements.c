@@ -44,8 +44,15 @@ void GLLockArrays(GLcontext context, GLuint first, GLsizei count)
     context->ArraysLocked = GL_TRUE;
     context->LockStaged = GL_FALSE;
     context->LockXformed = GL_FALSE;
+    context->LockCols = GL_FALSE;
+    context->LockTex = GL_FALSE;
     context->LockFirst = first;
     context->LockCount = (GLuint)count;
+
+#ifdef AUTOMATIC_LOCKING_ENABLE
+    if (context->LockMode != MGL_LOCK_MANUAL && dx_lock(context) < 0)
+        context->ArraysLocked = GL_FALSE;
+#endif
 }
 
 void GLUnlockArrays(GLcontext context)
@@ -53,6 +60,12 @@ void GLUnlockArrays(GLcontext context)
     context->ArraysLocked = GL_FALSE;
     context->LockStaged = GL_FALSE;
     context->LockXformed = GL_FALSE;
+    context->LockCols = GL_FALSE;
+    context->LockTex = GL_FALSE;
+
+#ifdef AUTOMATIC_LOCKING_ENABLE
+    dx_unlock(context, context->LockMode == MGL_LOCK_SMART ? 1 : 0);
+#endif
 }
 
 static GLuint ve_at(GLenum type, const GLvoid *indices, GLuint i)
@@ -489,24 +502,27 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
     }
 
     // uword slots carry indices, values that cannot fit are rejected once per draw
-    if (type == GL_UNSIGNED_INT)
+    GLuint imin = 0xFFFFFFFF;
+    GLuint imax = 0;
+
+    for (i = 0; i < (GLuint)count; i++)
     {
-        const ULONG *ul = (const ULONG *)indices;
-        GLuint i;
-        GLuint imax = 0;
+        const GLuint v = ve_at(type, indices, i);
 
-        for (i = 0; i < (GLuint)count; i++)
-        {
-            if (ul[i] > imax)
-                imax = ul[i];
-        }
+        if (v < imin)
+            imin = v;
 
-        if (imax > 0xFFFF)
-        {
-            mgl_error(context, GL_INVALID_VALUE);
-            return;
-        }
+        if (v > imax)
+            imax = v;
     }
+
+    if (imax > 0xFFFF)
+    {
+        mgl_error(context, GL_INVALID_VALUE);
+        return;
+    }
+
+    const int wfit = !context->ArraysLocked && imax - imin < wsize;
 
     if (!context->VertexArrayPipeline)
     {
@@ -525,17 +541,25 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
     fan = (mode == GL_TRIANGLE_FAN || mode == GL_POLYGON || mode == GL_LINE_LOOP);
     locked = (context->ArraysLocked && context->LockCount <= wsize);
 
+    // float xyz can feed the transform straight from the client array, lighting and texgen read staged coords
+    const int candirect = context->ArrVertType == GL_FLOAT && context->ArrVertSize >= 3 && !context->Lighting_State && !context->TextureGenS_State && !context->TextureGenT_State;
+
     context->CurrentPrimitive = mode;
     context->VertexBufferPointer = 0;
     context->EmitBase = 0;
     context->StripBase = 0;
     context->NormalBufferPointer = 0;
+    context->WOne_Hint = GL_TRUE;
 
     if (!locked)
     {
         context->LockStaged = GL_FALSE;
         context->LockXformed = GL_FALSE;
+        context->LockCols = GL_FALSE;
+        context->LockTex = GL_FALSE;
     }
+
+    context->DirSpan = 0;
 
     pos = 0;
 
@@ -546,17 +570,52 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
 
         if (locked)
         {
-            if (!context->LockXformed || context->Lighting_State || context->TextureGenS_State || context->TextureGenT_State)
+            const int relit = context->Lighting_State || context->TextureGenS_State || context->TextureGenT_State;
+
+            if (!context->LockStaged || relit || (!context->LockXformed && !candirect))
             {
-                va_StageRange(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
+                if (candirect)
+                    va_StageAttrs(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
+                else
+                    va_StageRange(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
 
                 context->LockStaged = GL_TRUE;
+                context->LockCols = GL_TRUE;
+                context->LockTex = GL_TRUE;
                 context->LockXformed = GL_FALSE;
+            }
+            else
+            {
+                if (!context->LockCols)
+                {
+                    va_StageColors(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
+
+                    context->LockCols = GL_TRUE;
+                }
+
+                if (!context->LockTex)
+                {
+                    MGLVertex *wv = context->VertexBuffer + MGL_EXTRA_MAX;
+                    GLuint wi;
+
+                    va_StageTex(context, context->LockFirst, context->LockCount, MGL_EXTRA_MAX);
+
+                    if (context->LockXformed)
+                    {
+                        const int tqv = context->CurrentTexQValid;
+
+                        for (wi = 0; wi < context->LockCount; wi++)
+                            wv[wi].v.w = tqv ? wv[wi].q : 1.0f / wv[wi].bw;
+                    }
+
+                    context->LockTex = GL_TRUE;
+                }
             }
         }
 
         const GLuint vp = locked ? context->LockFirst : ve_at(type, indices, pos);
-        const GLuint w0 = locked ? vp : (vp > (wsize >> 1) ? vp - (wsize >> 1) : 0);
+        const GLuint w0 = locked ? vp : wfit ? imin
+                                             : (vp > (wsize >> 1) ? vp - (wsize >> 1) : 0);
         const GLuint wspan = locked ? context->LockCount : wsize;
         const GLuint seeds = pos ? nseed : 0;
         GLuint wmin = vp;
@@ -678,6 +737,7 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
         if (!locked)
         {
             const GLuint shift = wmin - w0;
+            const GLuint wn = w1 - wmin + 1;
 
             if (shift)
             {
@@ -688,12 +748,34 @@ void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, 
                 }
             }
 
-            va_StageRange(context, wmin, w1 - wmin + 1, MGL_EXTRA_MAX);
+            if (candirect)
+            {
+                va_StageAttrs(context, wmin, wn, MGL_EXTRA_MAX);
 
-            context->VertexBufferPointer = MGL_EXTRA_MAX + (w1 - wmin + 1);
+                context->DirBase = wmin;
+                context->DirSlot0 = MGL_EXTRA_MAX;
+                context->DirSpan = wn;
+            }
+            else
+            {
+                va_StageRange(context, wmin, wn, MGL_EXTRA_MAX);
+
+                context->DirSpan = 0;
+            }
+
+            context->VertexBufferPointer = MGL_EXTRA_MAX + wn;
         }
         else
+        {
             context->VertexBufferPointer = MGL_EXTRA_MAX + context->LockCount;
+
+            if (candirect)
+            {
+                context->DirBase = context->LockFirst;
+                context->DirSlot0 = MGL_EXTRA_MAX;
+                context->DirSpan = context->LockCount;
+            }
+        }
 
         for (e = 0; e < exn; e++)
             va_Stage(context, ex[e], e);
@@ -742,6 +824,9 @@ void GLDrawElementsBaseVertex(GLcontext context, GLenum mode, GLsizei count, GLe
 
         context->LockStaged = GL_FALSE;
         context->LockXformed = GL_FALSE;
+        context->LockCols = GL_FALSE;
+        context->LockTex = GL_FALSE;
+        context->DirSpan = 0;
 
         GLDrawElements(context, mode, count, type, indices);
 

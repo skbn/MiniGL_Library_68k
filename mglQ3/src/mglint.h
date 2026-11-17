@@ -77,6 +77,10 @@ double TMA_GetTime(LockTimeHandle *handle);
 void d_Submit(GLcontext context, const UWORD *in, GLuint icount, GLboolean final);
 void d_SubmitArray(GLcontext context, GLint first);
 void va_StageColors(GLcontext context, GLuint first, GLuint count, GLuint slot0);
+void va_StageVerts(GLcontext context, GLuint first, GLuint count, GLuint slot0);
+void va_StageTex(GLcontext context, GLuint first, GLuint count, GLuint slot0);
+void va_StageNormals(GLcontext context, GLuint first, GLuint count, GLuint slot0);
+void va_StageAttrs(GLcontext context, GLuint first, GLuint count, GLuint slot0);
 void va_Stage(GLcontext context, GLuint index, GLuint slot);
 void va_StageRange(GLcontext context, GLuint first, GLuint count, GLuint slot0);
 void va_bindptr(GLcontext context);
@@ -84,6 +88,8 @@ void va_stagebind(GLcontext context);
 ULONG va_colormode(GLcontext context);
 GLboolean ef_On(GLcontext context, GLenum mode);
 void ef_Run(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GLvoid *indices, GLuint vbase);
+
+GLboolean vid_RestoreBuffer(GLcontext context);
 
 int dx_lock(GLcontext context);
 void dx_unlock(GLcontext context, int st);
@@ -99,6 +105,34 @@ void tex_unpk1(GLcontext context, const GLint save[5]);
 GLuint cl_ClipIndex(GLcontext context, const UWORD *in, GLuint n, ULONG orc, UWORD **outp, GLuint *freep);
 void cl_FrontOrder(GLcontext context);
 void fog_Set(GLcontext context);
+
+static inline GLboolean vid_ReadyBuffer(GLcontext context)
+{
+    return !context->BufferTargetPending || vid_RestoreBuffer(context);
+}
+
+static inline void w3d_vptr(W3D_Context *c, void *p, int stride, ULONG mode)
+{
+    c->VertexPointer = p;
+    c->VPStride = stride;
+    c->VPMode = mode;
+}
+
+static inline void w3d_cptr(W3D_Context *c, void *p, int stride, ULONG format, ULONG mode)
+{
+    c->ColorPointer = p;
+    c->CPStride = stride;
+    c->CPMode = mode | format;
+}
+
+static inline void w3d_tcptr(W3D_Context *c, void *p, int stride, int u, int voff, int woff, ULONG flags)
+{
+    c->TexCoordPointer[u] = p;
+    c->TPStride[u] = stride;
+    c->TPVOffs[u] = voff;
+    c->TPWOffs[u] = woff;
+    c->TPFlags[u] = flags;
+}
 
 static inline void mgl_error(GLcontext context, GLenum err)
 {

@@ -12,6 +12,11 @@
  *
  */
 
+/*
+ * Modified by Dennis van der Boon for use on the PiStorm with Pi4.
+ * Copyright 2025-2026.
+ */
+
 #ifndef GL_H_
 #define GL_H_
 
@@ -33,10 +38,13 @@ extern "C"
     MGLDebugLevel = level
 #endif
 
+    /*
+            GL types
+    */
 
     typedef void GLvoid;
-    // typedef unsigned char   GLboolean;
     typedef char GLbyte;
+    typedef char GLchar;
     typedef unsigned char GLubyte;
     typedef short GLshort;
     typedef unsigned short GLushort;
@@ -44,371 +52,580 @@ extern "C"
     typedef unsigned int GLuint;
     typedef unsigned int GLboolean;
     typedef long GLsizei;
+    typedef long GLintptr; /* buffer objects (GL 1.5) */
+    typedef long GLsizeiptr;
+    typedef long GLintptrARB;
+    typedef long GLsizeiptrARB;
     typedef unsigned long GLbitfield;
     typedef float GLfloat;
     typedef double GLdouble;
     typedef float GLclampf;
     typedef double GLclampd;
-    // typedef int             GLenum;
     typedef unsigned int GLenum;
 
     /*
             GL enum
-            Currently a dummy
+            Mostly positional values, not the real OpenGL constants; see the
+            notes on the members that carry real ones
     */
 
 #define MAX_TEXUNIT 2
 
-    enum
-    {
-        GL_BASE = 0,
-        GL_NO_ERROR = 0,
-        GL_ALPHA,
-        GL_ALPHA8,
-        GL_ALPHA_BITS,
-        GL_ALPHA_SCALE,
-        GL_ALPHA_TEST,
-        GL_ALPHA_TEST_FUNC,
-        GL_ALPHA_TEST_REF,
-        GL_ALWAYS,
-        GL_AUX_BUFFERS,
-        GL_BACK,
-        GL_BACK_LEFT,
-        GL_BACK_RIGHT,
-        GL_BLEND,
-        GL_BLEND_DST,
-        GL_BLEND_SRC,
-        GL_BLUE,
-        GL_BLUE_BITS,
-        GL_BYTE,
-        GL_C3F_V3F,
-        GL_C4UB_V2F,
-        GL_C4UB_V3F,
-        GL_CCW,
-        GL_COLOR_ARRAY,
-        GL_COLOR_ARRAY_POINTER,
-        GL_COLOR_ARRAY_SIZE,
-        GL_COLOR_ARRAY_STRIDE,
-        GL_COLOR_ARRAY_TYPE,
-        GL_COLOR_CLEAR_VALUE,
-        GL_COLOR_INDEX,
-        GL_CULL_FACE,
-        GL_CULL_FACE_MODE,
-        GL_CURRENT_COLOR,
-        GL_CURRENT_INDEX,
-        GL_CURRENT_TEXTURE_COORDS,
-        GL_CW,
-        GL_DECAL,
-        GL_DEPTH_BITS,
-        GL_DEPTH_CLEAR_VALUE,
-        GL_DEPTH_COMPONENT,
-        GL_DEPTH_FUNC,
-        GL_DEPTH_RANGE,
-        GL_DEPTH_SCALE,
-        GL_DEPTH_TEST,
-        GL_DEPTH_WRITEMASK,
-        GL_DITHER,
-        GL_DONT_CARE,
-        GL_DOUBLE,
-        GL_DOUBLEBUFFER,
-        GL_DRAW_BUFFER,
-        GL_DST_ALPHA,
-        GL_DST_COLOR,
-        GL_EDGE_FLAG,
-        GL_EDGE_FLAG_ARRAY,
-        GL_EDGE_FLAG_ARRAY_POINTER,
-        GL_EDGE_FLAG_ARRAY_STRIDE,
-        GL_EQUAL,
-        GL_EXTENSIONS,
-        GL_FASTEST,
-        GL_FLAT,
-        GL_FLOAT,
-        GL_FOG,
-        GL_FOG_COLOR,
-        GL_FOG_DENSITY,
-        GL_FOG_END,
-        GL_FOG_HINT,
-        GL_FOG_INDEX,
-        GL_FOG_MODE,
-        GL_FOG_START,
-        GL_FRONT_AND_BACK,
-        GL_FRONT,
-        GL_FRONT_FACE,
-        GL_FRONT_LEFT,
-        GL_FRONT_RIGHT,
-        GL_GEQUAL,
-        GL_GREATER,
-        GL_GREEN,
-        GL_GREEN_BITS,
-        GL_INDEX_ARRAY,
-        GL_INDEX_ARRAY_POINTER,
-        GL_INDEX_ARRAY_STRIDE,
-        GL_INDEX_ARRAY_TYPE,
-        GL_INDEX_BITS,
-        GL_INDEX_CLEAR_VALUE,
-        GL_INDEX_MODE,
-        GL_INT,
-        GL_INTENSITY,
-        GL_INTENSITY8,
-        GL_INVALID_ENUM,
-        GL_INVALID_OPERATION,
-        GL_INVALID_VALUE,
-        GL_LEFT,
-        GL_LEQUAL,
-        GL_LESS,
-        GL_LINEAR,
-        GL_LINEAR_MIPMAP_LINEAR,
-        GL_LINEAR_MIPMAP_NEAREST,
-        GL_LINES,
-        GL_LINE_LOOP,
-        GL_LINE_STRIP,
-        GL_LUMINANCE,
-        GL_LUMINANCE8,
-        GL_LUMINANCE8_ALPHA8,
-        GL_LUMINANCE_ALPHA,
-        GL_MATRIX_MODE,
-        GL_MAX_TEXTURE_SIZE,
-        GL_MAX_VIEWPORT_DIMS,
-        GL_MODELVIEW,
-        GL_MODELVIEW_MATRIX,
-        GL_MODELVIEW_STACK_DEPTH,
-        GL_MODULATE,
-        GL_NEVER,
-        GL_NEAREST,
-        GL_NEAREST_MIPMAP_NEAREST,
-        GL_NEAREST_MIPMAP_LINEAR,
-        GL_NICEST,
-        GL_NONE,
-        GL_NOTEQUAL,
-        GL_ONE,
-        GL_ONE_MINUS_DST_ALPHA,
-        GL_ONE_MINUS_DST_COLOR,
-        GL_ONE_MINUS_SRC_ALPHA,
-        GL_ONE_MINUS_SRC_COLOR,
-        GL_OUT_OF_MEMORY,
-        GL_PACK_ALIGNMENT,
-        GL_PACK_LSB_FIRST,
-        GL_PACK_ROW_LENGTH,
-        GL_PACK_SKIP_PIXELS,
-        GL_PACK_SKIP_ROWS,
-        GL_PACK_SWAP_BYTES,
-        GL_PERSPECTIVE_CORRECTION_HINT,
-        GL_POINTS,
-        GL_POLYGON_MODE,
-        GL_POLYGON_OFFSET,
-        GL_POLYGON_OFFSET_FACTOR,
-        GL_POLYGON_OFFSET_FILL,
-        GL_POLYGON_OFFSET_LINE,
-        GL_POLYGON_OFFSET_POINT,
-        GL_POLYGON_OFFSET_UNITS,
-        GL_POLYGON,
-        GL_PROJECTION,
-        GL_PROJECTION_MATRIX,
-        GL_PROJECTION_STACK_DEPTH,
-        GL_QUADS,
-        GL_QUAD_STRIP,
-        GL_READ_BUFFER,
-        GL_RED,
-        GL_RED_BITS,
-        GL_RENDERER,
-        GL_REPLACE,
-        GL_REPEAT,
-        GL_RGB,
-        GL_RGB5,
-        GL_RGB5_A1,
-        GL_RGB8,
-        GL_RGBA,
-        GL_RGBA8,
-        GL_RGBA_MODE,
-        GL_RIGHT,
-        GL_SCISSOR_BOX,
-        GL_SCISSOR_TEST,
-        GL_SHADE_MODEL,
-        GL_SHORT,
-        GL_SMOOTH,
-        GL_SRC_ALPHA,
-        GL_SRC_ALPHA_SATURATE,
-        GL_SRC_COLOR,
-        GL_STACK_OVERFLOW,
-        GL_STACK_UNDERFLOW,
-        GL_STEREO,
-        GL_T2F_C3F_V3F,
-        GL_T2F_C4UB_V3F,
-        GL_T2F_V3F,
-        GL_TABLE_TOO_LARGE,
-        GL_TEXTURE_2D,
-        GL_TEXTURE_2D_BINDING,
-        GL_TEXTURE_COORD_ARRAY,
-        GL_TEXTURE_COORD_ARRAY_SIZE,
-        GL_TEXTURE_COORD_ARRAY_STRIDE,
-        GL_TEXTURE_COORD_ARRAY_TYPE,
-        GL_TEXTURE_DOOR_ARRAY_POINTER,
-        GL_TEXTURE_ENV,
-        GL_TEXTURE_ENV_COLOR,
-        GL_TEXTURE_ENV_MODE,
-        GL_TEXTURE_MAG_FILTER,
-        GL_TEXTURE_MIN_FILTER,
-        GL_TEXTURE_PRIORITY,
-        GL_TEXTURE_WRAP_S,
-        GL_TEXTURE_WRAP_T,
-        GL_TEXTURE_GEN_S,
-        GL_TEXTURE_GEN_T,
-        GL_TRIANGLES,
-        GL_TRIANGLE_FAN,
-        GL_TRIANGLE_STRIP,
-        GL_UNPACK_ALIGNMENT,
-        GL_UNPACK_LSB_FIRST,
-        GL_UNPACK_ROW_LENGTH,
-        GL_UNPACK_SKIP_PIXELS,
-        GL_UNPACK_SKIP_ROWS,
-        GL_UNPACK_SWAP_BYTES,
-        GL_UNSIGNED_BYTE,
-        GL_UNSIGNED_INT,
-        GL_UNSIGNED_SHORT,
-        GL_V2F,
-        GL_V3F,
-        GL_VENDOR,
-        GL_VERSION,
-        GL_VERTEX_ARRAY,
-        GL_VERTEX_ARRAY_POINTER,
-        GL_VERTEX_ARRAY_SIZE,
-        GL_VERTEX_ARRAY_STRIDE,
-        GL_VERTEX_ARRAY_TYPE,
-        GL_VIEWPORT,
-        GL_ZERO,
-        GL_POINT_SMOOTH,
-        GL_CLAMP,
-        GL_EXP,
-        GL_EXP2,
-        GL_TEXTURE_GEN_MODE,
-        GL_SPHERE_MAP,
-        GL_T,
-        GL_S,
-        GL_FILL,
-        /* Quake2/MiniGLV3D multitexture wire-up (2026-08-15): these 4 used to
-         * be plain auto-numbered enum members (small sequential integers,
-         * whatever position they happened to land at), NOT the real OpenGL
-         * spec hex values (0x84C0-0x84C3). Harmless for any MiniGLV3D-internal
-         * consumer (mtex.c etc.) that only ever references them by NAME, since
-         * GLActiveTextureARB/GLMultiTexCoord2fARB (texture.c/vertexbuffer_min.c)
-         * only ever use them via relative subtraction (`unit - GL_TEXTURE0_ARB`)
-         * -- but fatal for any REAL external GL client (Quake2's qgl_amiga.c
-         * shim) that passes the genuine spec value across the API boundary:
-         * `unit - GL_TEXTURE0_ARB` then subtracts this enum's small native
-         * value from Quake2's real ~33984 value, producing a wildly out-of-
-         * range context->ActiveTexture used to index Texture2D_State[]/
-         * TexEnv[]/textureObjects[] -- corrupting arbitrary nearby memory on
-         * every multitexture call, confirmed as the cause of Quake2's map-
-         * load-time corruption and exit-time crash once real multitexture
-         * was wired up. Fixed at the source: real spec values here so ANY
-         * real GL client (not just this specific shim) gets correct behavior.
-         * GL_MAX_TEXTURE_UNITS_ARB explicitly re-anchored to GL_FILL+1 so
-         * MGL_LOCK_AUTOMATIC/_MANUAL/_SMART (and anything else auto-numbered
-         * after it) keep their ORIGINAL values, unaffected by this fix. */
-        GL_TEXTURE0_ARB = 0x84C0,
-        GL_TEXTURE1_ARB,
-        GL_TEXTURE2_ARB,
-        GL_TEXTURE3_ARB,
-        GL_TEXTURE4_ARB,
-        GL_TEXTURE5_ARB,
-        GL_TEXTURE6_ARB,
-        GL_TEXTURE7_ARB,
-        GL_TEXTURE8_ARB,
-        GL_TEXTURE9_ARB,
-        GL_TEXTURE10_ARB,
-        GL_TEXTURE11_ARB,
-        GL_TEXTURE12_ARB,
-        GL_TEXTURE13_ARB,
-        GL_TEXTURE14_ARB,
-        GL_TEXTURE15_ARB,
-        GL_MAX_TEXTURE_UNITS_ARB = GL_FILL + 1,
-        MGL_LOCK_AUTOMATIC,
-        MGL_LOCK_MANUAL,
-        MGL_LOCK_SMART,
-        MGL_FLATFAN,
-        MGL_FLATSTRIP,
-        MGL_PERSPECTIVE_MAPPING,
-        MGL_W_ONE_HINT,
-        MGL_Z_OFFSET,
-        /* Positional value, kept as-is: MiniGLV3D-internal callers reference it
-         * by name only. A REAL external GL client passes the shared-palette
-         * target below instead, which carries the genuine spec value -- same
-         * distinction (and the same trap) as GL_TEXTURE0_ARB above. */
-        GL_COLOR_TABLE,
-        MGL_UBYTE_BGRA,
-        MGL_UBYTE_ARGB,
-        MGL_UNSIGNED_SHORT_5_6_5,
-        MGL_UNSIGNED_SHORT_4_4_4_4,
-        MGL_FIXPOINTTRANS_HINT,
-        MGL_ARRAY_TRANSFORMATIONS,
-        /* APPEND ONLY, and this is why: the enum above is auto-numbered, so a
-         * name inserted in alphabetical order silently renumbers every constant
-         * after it and breaks every object file and prebuilt archive compiled
-         * against the older header. GL_POINT_SMOOTH through MGL_* were all
-         * appended for the same reason. Do not insert; add here.
-         *
-         * GL_COLOR_WRITEMASK (2026-09-12): the state has been kept since the
-         * colour-mask work (ColorMaskR..A) but the query could not be NAMED, so
-         * glGetBooleanv(GL_COLOR_WRITEMASK) did not compile. others.c answers it
-         * with all four elements. */
-        GL_COLOR_WRITEMASK,
-        /* GL_LINE_WIDTH (2026-09-12, audit fix 4): glLineWidth is ported now,
-         * so the width it sets can be read back. Appended, per the rule above. */
-        GL_LINE_WIDTH,
-        /* Texture coordinate generation, 2026-09-12 (audit fix 7). These carry
-         * their REAL GL VALUES rather than the next positional numbers, for the
-         * same reason GL_TEXTURE0_ARB does above: a client with its own GL
-         * headers passes 0x2400/0x2401/0x2501/0x2502 across the boundary, and a
-         * positional value here would silently mean something else. GL_SPHERE_MAP
-         * and GL_TEXTURE_GEN_MODE above keep their historical positional values,
-         * so the driver accepts BOTH spellings of those two (texture.c).
-         *
-         * NOTE for the next person appending: the auto-numbering STOPS here. A
-         * name added after these continues from 0x2503, so give it an explicit
-         * value or re-anchor it the way GL_MAX_TEXTURE_UNITS_ARB does. */
-        GL_EYE_LINEAR = 0x2400,
-        GL_OBJECT_LINEAR = 0x2401,
-        GL_OBJECT_PLANE = 0x2501,
-        GL_EYE_PLANE = 0x2502,
+    /*
+     * GL TOKENS CARRY OPENGL'S OWN VALUES (2026-10-01).
+     *
+     * This was one auto-numbered enum inherited from Hyperion's MiniGL, so
+     * GL_INVALID_ENUM was 0x58 rather than 0x0500 and a program written against
+     * a real GL header passed values that meant something else here. Tokens had
+     * been migrating to real values one at a time for months -- the six error
+     * codes, GL_POINT/GL_LINE, GL_TEXTURE, the texgen four, GL_POINT_SIZE --
+     * each after the mismatch caused a bug. This converts the rest in one pass.
+     *
+     * #defines, not an enum, because real GL tokens legitimately SHARE values:
+     * GL_ZERO, GL_POINTS, GL_FALSE and GL_NONE are all 0. An enum can hold
+     * duplicates, but any switch naming two of them stops compiling.
+     *
+     * DRIVER-PRIVATE TOKENS take 0x7000..0x7FFF, a range the authoritative
+     * header leaves entirely unused. GL_BASE is the important one: it marks
+     * "no glBegin block open", and it cannot be 0 -- GL_POINTS is.
+     *
+     * THIS BREAKS THE ABI for any client compiled against the old header, and
+     * breaks it SILENTLY -- values are passed, not linked. MINIGL_DISPATCH_ABI_
+     * VERSION is bumped to 4 so the library refuses such a client out loud.
+     */
 
-        /* GL_TEXTURE, the third matrix mode (2026-09-19). Base MiniGL never had it
-         * and neither did we, so glMatrixMode(GL_TEXTURE) was silently accepted and
-         * then corrupted two other matrices -- see matrix.c's GLMatrixMode.
-         *
-         * APPENDED, and with an EXPLICIT value, for two separate reasons.
-         * Appended because this enum is auto-numbered and positional: a third-party
-         * client compiles against base MiniGL's own gl.h and passes ITS numbers at
-         * runtime, so inserting a name in alphabetical position would shift every
-         * later member and break every such client. Verified 2026-09-19: base
-         * MiniGL has 230 members, we had 236, and all six of ours are appended, so
-         * the shared prefix matches value for value.
-         * Explicit because the note above says auto-numbering stops at GL_EYE_PLANE.
-         *
-         * 0x1702 is the REAL OpenGL value for GL_TEXTURE, which costs nothing here
-         * (no collision: the auto-numbered members occupy 0..~236 and the explicit
-         * ones are 0x2400+/0x84C0) and buys something -- an application built
-         * against standard GL headers passes 0x1702, and now reaches the right
-         * matrix instead of quietly wrecking the projection. */
-        GL_TEXTURE = 0x1702,
+#define GL_BASE 0x7000
+#define GL_NO_ERROR 0x0000
+#define GL_ALPHA 0x1906
+#define GL_ALPHA4 0x803B
+#define GL_ALPHA8 0x803C
+#define GL_ALPHA_BITS 0x0D55
+#define GL_ALPHA_SCALE 0x0D1C
+#define GL_ALPHA_TEST 0x0BC0
+#define GL_ALPHA_TEST_FUNC 0x0BC1
+#define GL_ALPHA_TEST_REF 0x0BC2
+#define GL_ALWAYS 0x0207
+#define GL_AUX_BUFFERS 0x0C00
+#define GL_BACK 0x0405
+#define GL_BACK_LEFT 0x0402
+#define GL_BACK_RIGHT 0x0403
+#define GL_BLEND 0x0BE2
+#define GL_BLEND_DST 0x0BE0
+/* The separate-blend query names. GL assigns DST before SRC in this range --
+ * 0x80C8 is the DESTINATION factor -- which is the reverse of how the pairs
+ * are usually written. Values checked against Mesa's glext.h. */
+#define GL_BLEND_DST_ALPHA 0x80CA
+#define GL_BLEND_DST_RGB 0x80C8
+#define GL_BLEND_SRC 0x0BE1
+#define GL_BLEND_SRC_ALPHA 0x80CB
+#define GL_BLEND_SRC_RGB 0x80C9
+#define GL_BLUE 0x1905
+#define GL_BLUE_BITS 0x0D54
+#define GL_BYTE 0x1400
+#define GL_C3F_V3F 0x2A24
+#define GL_C4F_N3F_V3F 0x2A26
+#define GL_C4UB_V2F 0x2A22
+#define GL_C4UB_V3F 0x2A23
+#define GL_CCW 0x0901
+#define GL_COLOR_ARRAY 0x8076
+#define GL_COLOR_ARRAY_POINTER 0x8090
+#define GL_COLOR_ARRAY_SIZE 0x8081
+#define GL_COLOR_ARRAY_STRIDE 0x8083
+#define GL_COLOR_ARRAY_TYPE 0x8082
+#define GL_COLOR_CLEAR_VALUE 0x0C22
+#define GL_COLOR_INDEX 0x1900
+#define GL_CULL_FACE 0x0B44
+#define GL_CULL_FACE_MODE 0x0B45
+#define GL_CURRENT_COLOR 0x0B00
+#define GL_CURRENT_INDEX 0x0B01
+#define GL_CURRENT_TEXTURE_COORDS 0x0B03
+#define GL_CW 0x0900
+#define GL_DECAL 0x2101
+#define GL_DEPTH_BITS 0x0D56
+#define GL_STENCIL_BITS 0x0D57
+#define GL_STENCIL_FUNC 0x0B92
+#define GL_STENCIL_VALUE_MASK 0x0B93
+#define GL_STENCIL_FAIL 0x0B94
+#define GL_STENCIL_PASS_DEPTH_FAIL 0x0B95
+#define GL_STENCIL_PASS_DEPTH_PASS 0x0B96
+#define GL_STENCIL_REF 0x0B97
+#define GL_STENCIL_WRITEMASK 0x0B98
+#define GL_STENCIL_CLEAR_VALUE 0x0B91
+#define GL_DEPTH_CLEAR_VALUE 0x0B73
+#define GL_DEPTH_COMPONENT 0x1902
+#define GL_DEPTH_FUNC 0x0B74
+#define GL_DEPTH_RANGE 0x0B70
+#define GL_DEPTH_SCALE 0x0D1E
+#define GL_DEPTH_TEST 0x0B71
+#define GL_DEPTH_WRITEMASK 0x0B72
+#define GL_DITHER 0x0BD0
+#define GL_DONT_CARE 0x1100
+#define GL_DOUBLE 0x140A
+#define GL_DOUBLEBUFFER 0x0C32
+#define GL_DRAW_BUFFER 0x0C01
+#define GL_DST_ALPHA 0x0304
+#define GL_DST_COLOR 0x0306
+#define GL_EDGE_FLAG 0x0B43
+#define GL_EDGE_FLAG_ARRAY 0x8079
+#define GL_EDGE_FLAG_ARRAY_POINTER 0x8093
+#define GL_EDGE_FLAG_ARRAY_STRIDE 0x808C
+#define GL_EQUAL 0x0202
+#define GL_EXTENSIONS 0x1F03
+#define GL_FASTEST 0x1101
+#define GL_FLAT 0x1D00
+#define GL_FLOAT 0x1406
+#define GL_FOG 0x0B60
+#define GL_FOG_COLOR 0x0B66
+#define GL_FOG_DENSITY 0x0B62
+#define GL_FOG_END 0x0B64
+#define GL_FOG_HINT 0x0C54
+#define GL_FOG_INDEX 0x0B61
+#define GL_FOG_MODE 0x0B65
+#define GL_FOG_START 0x0B63
+#define GL_FRONT_AND_BACK 0x0408
+#define GL_FRONT 0x0404
+#define GL_FRONT_FACE 0x0B46
+#define GL_FRONT_LEFT 0x0400
+#define GL_FRONT_RIGHT 0x0401
+#define GL_GEQUAL 0x0206
+#define GL_GREATER 0x0204
+#define GL_GREEN 0x1904
+#define GL_GREEN_BITS 0x0D53
+#define GL_INDEX_ARRAY 0x8077
+#define GL_INDEX_ARRAY_POINTER 0x8091
+#define GL_INDEX_ARRAY_STRIDE 0x8086
+#define GL_INDEX_ARRAY_TYPE 0x8085
+#define GL_INDEX_BITS 0x0D51
+#define GL_INDEX_CLEAR_VALUE 0x0C20
+#define GL_INDEX_MODE 0x0C30
+#define GL_INT 0x1404
+#define GL_INTENSITY 0x8049
+#define GL_INTENSITY8 0x804B
+#define GL_LEFT 0x0406
+#define GL_LEQUAL 0x0203
+#define GL_LESS 0x0201
+#define GL_LINEAR 0x2601
+#define GL_LINEAR_MIPMAP_LINEAR 0x2703
+#define GL_LINEAR_MIPMAP_NEAREST 0x2701
+#define GL_LINES 0x0001
+#define GL_LINE_LOOP 0x0002
+#define GL_LINE_STRIP 0x0003
+#define GL_LUMINANCE 0x1909
+#define GL_LUMINANCE4 0x803F
+#define GL_LUMINANCE8 0x8040
+#define GL_LUMINANCE4_ALPHA4 0x8044
+#define GL_LUMINANCE8_ALPHA8 0x8045
+#define GL_LUMINANCE_ALPHA 0x190A
+#define GL_MATRIX_MODE 0x0BA0
+#define GL_MAX_MODELVIEW_STACK_DEPTH 0x0D36
+#define GL_MAX_PROJECTION_STACK_DEPTH 0x0D38
+#define GL_MAX_TEXTURE_SIZE 0x0D33
+#define GL_MAX_VIEWPORT_DIMS 0x0D3A
+#define GL_MODELVIEW 0x1700
+#define GL_MODELVIEW_MATRIX 0x0BA6
+#define GL_MODELVIEW_STACK_DEPTH 0x0BA3
+/* GL_ADD is NOT GL 1.1: it is EXT_texture_env_add, core in GL 1.3. Named
+ * here because the texture environment accepts it. */
+#define GL_ADD 0x0104
+#define GL_MODULATE 0x2100
+#define GL_N3F_V3F 0x2A25
+#define GL_NEVER 0x0200
+#define GL_NEAREST 0x2600
+#define GL_NEAREST_MIPMAP_NEAREST 0x2700
+#define GL_NEAREST_MIPMAP_LINEAR 0x2702
+#define GL_NICEST 0x1102
+#define GL_NONE 0x0000
+#define GL_NOTEQUAL 0x0205
+#define GL_ONE 0x0001
+#define GL_ONE_MINUS_DST_ALPHA 0x0305
+#define GL_ONE_MINUS_DST_COLOR 0x0307
+#define GL_ONE_MINUS_SRC_ALPHA 0x0303
+#define GL_ONE_MINUS_SRC_COLOR 0x0301
+#define GL_PACK_ALIGNMENT 0x0D05
+#define GL_PACK_LSB_FIRST 0x0D01
+#define GL_PACK_ROW_LENGTH 0x0D02
+#define GL_PACK_SKIP_PIXELS 0x0D04
+#define GL_PACK_SKIP_ROWS 0x0D03
+#define GL_PACK_SWAP_BYTES 0x0D00
+#define GL_PERSPECTIVE_CORRECTION_HINT 0x0C50
+/* The three antialiasing hints, accepted and dropped by glHint like the two
+ * above: V3D exposes no equivalent, and GL lets an implementation ignore any
+ * hint. Named so a conformant client can set them without a GL_INVALID_ENUM. */
+#define GL_POINT_SMOOTH_HINT 0x0C51
+#define GL_LINE_SMOOTH_HINT 0x0C52
+#define GL_POLYGON_SMOOTH_HINT 0x0C53
+#define GL_POINTS 0x0000
+#define GL_POLYGON_MODE 0x0B40
+#define GL_POLYGON_OFFSET 0x7001
+#define GL_POLYGON_OFFSET_FACTOR 0x8038
+#define GL_POLYGON_OFFSET_FILL 0x8037
+#define GL_POLYGON_OFFSET_LINE 0x2A02
+#define GL_POLYGON_OFFSET_POINT 0x2A01
+#define GL_POLYGON_OFFSET_UNITS 0x2A00
+#define GL_POLYGON 0x0009
+#define GL_PROJECTION 0x1701
+#define GL_PROJECTION_MATRIX 0x0BA7
+#define GL_PROJECTION_STACK_DEPTH 0x0BA4
+#define GL_QUADS 0x0007
+#define GL_QUAD_STRIP 0x0008
+#define GL_READ_BUFFER 0x0C02
+#define GL_RED 0x1903
+#define GL_RED_BITS 0x0D52
+#define GL_RENDERER 0x1F01
+#define GL_REPLACE 0x1E01
+#define GL_KEEP 0x1E00
+#define GL_INCR 0x1E02
+#define GL_DECR 0x1E03
+#define GL_CLEAR 0x1500
+#define GL_AND 0x1501
+#define GL_AND_REVERSE 0x1502
+#define GL_COPY 0x1503
+#define GL_AND_INVERTED 0x1504
+#define GL_NOOP 0x1505
+#define GL_XOR 0x1506
+#define GL_OR 0x1507
+#define GL_NOR 0x1508
+#define GL_EQUIV 0x1509
+#define GL_INVERT 0x150A
+#define GL_OR_REVERSE 0x150B
+#define GL_COPY_INVERTED 0x150C
+#define GL_OR_INVERTED 0x150D
+#define GL_NAND 0x150E
+#define GL_SET 0x150F
+#define GL_REPEAT 0x2901
+#define GL_RGB 0x1907
+#define GL_RGB4 0x804F
+#define GL_RGB5 0x8050
+#define GL_RGB5_A1 0x8057
+#define GL_RGB8 0x8051
+#define GL_RGBA 0x1908
+#define GL_RGBA8 0x8058
+#define GL_RGBA_MODE 0x0C31
+#define GL_RIGHT 0x0407
+#define GL_SCISSOR_BOX 0x0C10
+#define GL_SCISSOR_TEST 0x0C11
+#define GL_SHADE_MODEL 0x0B54
+#define GL_SHORT 0x1402
+#define GL_SMOOTH 0x1D01
+#define GL_SRC_ALPHA 0x0302
+#define GL_SRC_ALPHA_SATURATE 0x0308
+#define GL_SRC_COLOR 0x0300
+#define GL_STEREO 0x0C33
+#define GL_T2F_C3F_V3F 0x2A2A
+#define GL_T2F_C4F_N3F_V3F 0x2A2D
+#define GL_T2F_C4F_V3F 0x2A2B
+#define GL_T2F_C4UB_V3F 0x2A29
+#define GL_T2F_N3F_V3F 0x2A2C
+#define GL_T2F_V3F 0x2A27
+#define GL_T4F_C4F_N3F_V4F 0x2A2E
+#define GL_T4F_V4F 0x2A28
+#define GL_TABLE_TOO_LARGE 0x8031
+#define GL_TEXTURE_2D 0x0DE1
+#define GL_TEXTURE_2D_BINDING 0x8069
+#define GL_TEXTURE_COORD_ARRAY 0x8078
+#define GL_TEXTURE_COORD_ARRAY_SIZE 0x8088
+#define GL_TEXTURE_COORD_ARRAY_STRIDE 0x808A
+#define GL_TEXTURE_COORD_ARRAY_TYPE 0x8089
+#define GL_TEXTURE_DOOR_ARRAY_POINTER 0x8092
+#define GL_TEXTURE_ENV 0x2300
+#define GL_TEXTURE_ENV_COLOR 0x2201
+#define GL_TEXTURE_ENV_MODE 0x2200
+#define GL_TEXTURE_MAG_FILTER 0x2800
+#define GL_TEXTURE_MIN_FILTER 0x2801
+#define GL_TEXTURE_PRIORITY 0x8066
+#define GL_TEXTURE_WRAP_S 0x2802
+#define GL_TEXTURE_WRAP_T 0x2803
+#define GL_TEXTURE_GEN_S 0x0C60
+#define GL_TEXTURE_GEN_T 0x0C61
+#define GL_TRIANGLES 0x0004
+#define GL_TRIANGLE_FAN 0x0006
+#define GL_TRIANGLE_STRIP 0x0005
+#define GL_UNPACK_ALIGNMENT 0x0CF5
+#define GL_UNPACK_LSB_FIRST 0x0CF1
+#define GL_UNPACK_ROW_LENGTH 0x0CF2
+#define GL_UNPACK_SKIP_PIXELS 0x0CF4
+#define GL_UNPACK_SKIP_ROWS 0x0CF3
+#define GL_UNPACK_SWAP_BYTES 0x0CF0
+#define GL_UNSIGNED_BYTE 0x1401
+#define GL_UNSIGNED_INT 0x1405
+#define GL_UNSIGNED_SHORT 0x1403
+#define GL_V2F 0x2A20
+#define GL_V3F 0x2A21
+#define GL_VENDOR 0x1F00
+#define GL_VERSION 0x1F02
+#define GL_VERTEX_ARRAY 0x8074
+#define GL_VERTEX_ARRAY_POINTER 0x808E
+#define GL_VERTEX_ARRAY_SIZE 0x807A
+#define GL_VERTEX_ARRAY_STRIDE 0x807C
+#define GL_VERTEX_ARRAY_TYPE 0x807B
+#define GL_VIEWPORT 0x0BA2
+#define GL_ZERO 0x0000
+#define GL_POINT_SMOOTH 0x0B10
+#define GL_CLAMP 0x2900
+#define GL_EXP 0x0800
+#define GL_EXP2 0x0801
+#define GL_TEXTURE_GEN_MODE 0x2500
+#define GL_SPHERE_MAP 0x2402
+#define GL_T 0x2001
+#define GL_S 0x2000
+#define GL_FILL 0x1B02
+    /* These four carry their real OpenGL values (0x84C0-0x84C3), not
+     * positional ones: a client built against standard GL headers passes
+     * the real value across the API boundary, and the driver takes the unit
+     * as `unit - GL_TEXTURE0_ARB` (GLActiveTextureARB,
+     * GLClientActiveTextureARB, GLMultiTexCoord2fARB), refusing one outside
+     * the first MAX_TEXUNIT units with GL_INVALID_ENUM.
+     * GL_MAX_TEXTURE_UNITS_ARB is re-anchored to GL_FILL+1 so the members
+     * after it continue the positional numbering. */
+#define GL_TEXTURE0_ARB 0x84C0
+#define GL_TEXTURE1_ARB 0x84C1
+#define GL_TEXTURE2_ARB 0x84C2
+#define GL_TEXTURE3_ARB 0x84C3
+#define GL_TEXTURE4_ARB 0x84C4
+#define GL_TEXTURE5_ARB 0x84C5
+#define GL_TEXTURE6_ARB 0x84C6
+#define GL_TEXTURE7_ARB 0x84C7
+#define GL_TEXTURE8_ARB 0x84C8
+#define GL_TEXTURE9_ARB 0x84C9
+#define GL_TEXTURE10_ARB 0x84CA
+#define GL_TEXTURE11_ARB 0x84CB
+#define GL_TEXTURE12_ARB 0x84CC
+#define GL_TEXTURE13_ARB 0x84CD
+#define GL_TEXTURE14_ARB 0x84CE
+#define GL_TEXTURE15_ARB 0x84CF
+    /* The unsuffixed spellings, which multitexture took core in GL 1.3 and
+     * which a client built against standard GL headers uses. Identical values,
+     * so `unit - GL_TEXTURE0_ARB` arithmetic in the driver is unaffected. */
+#define GL_TEXTURE0 0x84C0
+#define GL_TEXTURE1 0x84C1
+#define GL_TEXTURE2 0x84C2
+#define GL_TEXTURE3 0x84C3
+#define GL_TEXTURE4 0x84C4
+#define GL_TEXTURE5 0x84C5
+#define GL_TEXTURE6 0x84C6
+#define GL_TEXTURE7 0x84C7
+#define GL_TEXTURE8 0x84C8
+#define GL_TEXTURE9 0x84C9
+#define GL_TEXTURE10 0x84CA
+#define GL_TEXTURE11 0x84CB
+#define GL_TEXTURE12 0x84CC
+#define GL_TEXTURE13 0x84CD
+#define GL_TEXTURE14 0x84CE
+#define GL_TEXTURE15 0x84CF
+#define GL_ACTIVE_TEXTURE_ARB 0x84E0
+#define GL_CLIENT_ACTIVE_TEXTURE_ARB 0x84E1
+#define GL_MAX_TEXTURE_UNITS_ARB 0x84E2
+#define GL_IMPLEMENTATION_COLOR_READ_TYPE_OES 0x8B9A
+#define GL_IMPLEMENTATION_COLOR_READ_FORMAT_OES 0x8B9B
+#define GL_LOWER_LEFT 0x8CA0
+#define GL_UPPER_LEFT 0x8CA1
+#define GL_NEGATIVE_ONE_TO_ONE 0x935E
+#define GL_ZERO_TO_ONE 0x935F
+#define MGL_LOCK_AUTOMATIC 0x7010
+#define MGL_LOCK_MANUAL 0x7011
+#define MGL_LOCK_SMART 0x7012
+#define MGL_PERSPECTIVE_MAPPING 0x7015
+#define MGL_W_ONE_HINT 0x7016
+#define MGL_Z_OFFSET 0x7017
+    /* Positional value, kept as-is: a client compiled against this header
+     * references it by name. A client with its own GL headers must pass the
+     * shared-palette target below instead, which carries the genuine spec
+     * value -- same distinction as GL_TEXTURE0_ARB above. glColorTable
+     * accepts these two targets and refuses any other with
+     * GL_INVALID_OPERATION (texture.c). */
+#define GL_COLOR_TABLE 0x80D0
+#define MGL_UBYTE_BGRA 0x7018
+#define MGL_UBYTE_ARGB 0x7019
+#define MGL_UNSIGNED_SHORT_5_6_5 0x701A
+#define MGL_UNSIGNED_SHORT_4_4_4_4 0x701B
+#define MGL_FIXPOINTTRANS_HINT 0x701C
+#define MGL_ARRAY_TRANSFORMATIONS 0x701D
+#define MGL_Q_VAO_MAX 0x7020
+#define MGL_Q_VAO_FREE 0x7021
+#define MGL_Q_VB_SIZE 0x7022
+#define MGL_Q_MARKER_DEPTH 0x7023
+#define MGL_Q_LOGICOP 0x7024
+#define GL_CURRENT_RASTER_POSITION 0x0B07
+#define GL_CURRENT_RASTER_POSITION_VALID 0x0B08
+#define GL_ZOOM_X 0x0D16
+#define GL_ZOOM_Y 0x0D17
+#define GL_COLOR 0x1800
+#define GL_DEPTH 0x1801
+#define GL_STENCIL 0x1802
+    /* APPEND ONLY, and this is why: the enum above is auto-numbered, so a
+     * name inserted in alphabetical order silently renumbers every constant
+     * after it and breaks every object file and prebuilt archive compiled
+     * against the older header, and every third-party client compiled
+     * against base MiniGL's own gl.h, which passes that header's numbers at
+     * runtime (they match this enum from GL_BASE through GL_FILL). Do not
+     * insert; add at the end.
+     *
+     * GL_COLOR_WRITEMASK: the glColorMask state (ColorMaskR..A), answered
+     * with all four elements by the glGet* queries in others.c. */
+#define GL_COLOR_WRITEMASK 0x0C23
+    /* GL_LINE_WIDTH: the width glLineWidth sets, read back the same way. */
+#define GL_LINE_WIDTH 0x0B21
+    /* Texture coordinate generation. These carry their REAL GL VALUES rather
+     * than the next positional numbers, for the same reason GL_TEXTURE0_ARB
+     * does above: a client with its own GL headers passes
+     * 0x2400/0x2401/0x2501/0x2502 across the boundary, and a positional value
+     * here would silently mean something else. GL_SPHERE_MAP and
+     * GL_TEXTURE_GEN_MODE above keep their positional values, so the driver
+     * accepts BOTH spellings of those two (texture.c, draw.c).
+     *
+     * The positional numbering STOPS here: every member from this one on has
+     * an explicit value. A name appended without one continues from the last
+     * member's value, so give it an explicit value or re-anchor it the way
+     * GL_MAX_TEXTURE_UNITS_ARB does. */
+#define GL_EYE_LINEAR 0x2400
+#define GL_OBJECT_LINEAR 0x2401
+#define GL_OBJECT_PLANE 0x2501
+#define GL_EYE_PLANE 0x2502
 
-        /* The two read-back queries that go with it, matching what the other two
-         * matrix modes already answer in others.c (GL_MODELVIEW_MATRIX /
-         * GL_MODELVIEW_STACK_DEPTH and the projection pair). Real GL values, same
-         * reasoning as GL_TEXTURE above; no collision with the auto-numbered
-         * members, which stop around 236. */
-        GL_TEXTURE_MATRIX = 0x0BA8,
-        GL_TEXTURE_STACK_DEPTH = 0x0BA5,
-    };
+    /* glGetTexLevelParameteriv pnames + the packed format the reverse map
+     * reports for W3D_A4R4G4B4 uploads. Real OpenGL values */
+#define GL_TEXTURE_WIDTH 0x1000
+#define GL_TEXTURE_HEIGHT 0x1001
+#define GL_TEXTURE_INTERNAL_FORMAT 0x1003
+#define GL_TEXTURE_COMPONENTS GL_TEXTURE_INTERNAL_FORMAT
+#define GL_TEXTURE_BORDER 0x1005
+#define GL_TEXTURE_RED_SIZE 0x805C
+#define GL_TEXTURE_GREEN_SIZE 0x805D
+#define GL_TEXTURE_BLUE_SIZE 0x805E
+#define GL_TEXTURE_ALPHA_SIZE 0x805F
+#define GL_TEXTURE_LUMINANCE_SIZE 0x8060
+#define GL_TEXTURE_INTENSITY_SIZE 0x8061
+#define GL_TEXTURE_DEPTH_SIZE 0x884A
+#define GL_RGBA4 0x8056
+
+    /* GL_TEXTURE, the third matrix mode, accepted by glMatrixMode (matrix.c).
+     * Base MiniGL does not have it. APPENDED, per the rule above, and with an
+     * EXPLICIT value, per the note above.
+     *
+     * 0x1702 is the REAL OpenGL value for GL_TEXTURE and collides with no
+     * other member (the positional ones end at 240, GL_LINE_WIDTH), so an
+     * application built against standard GL headers, which passes 0x1702,
+     * reaches the texture matrix too. */
+#define GL_TEXTURE 0x1702
+
+    /* The two read-back queries that go with it, matching what the other two
+     * matrix modes answer in others.c (GL_MODELVIEW_MATRIX /
+     * GL_MODELVIEW_STACK_DEPTH and the projection pair). Real GL values, same
+     * reasoning as GL_TEXTURE above; no collision with the auto-numbered
+     * members, which end at 240. */
+#define GL_TEXTURE_MATRIX 0x0BA8
+#define GL_TEXTURE_STACK_DEPTH 0x0BA5
+
+    /* GL_POINT_SIZE: the size glPointSize sets, read back the same way --
+     * the sibling of GL_LINE_WIDTH above, which was added on its own and left
+     * glPointSize unqueryable and unnameable. Real GL value, per the rule
+     * above; no collision with the auto-numbered members, which end at 240. */
+#define GL_POINT_SIZE 0x0B11
 
 /* The correct spelling of the enum member above that reads
- * GL_TEXTURE_DOOR_ARRAY_POINTER -- a typo inherited from base MiniGL's header,
- * which left glGetPointerv's texcoord query unnameable by its GL name. An
- * alias rather than a rename, so the member keeps its position and value and
- * the old spelling still compiles. Added 2026-09-12 with glGetPointerv. */
+ * GL_TEXTURE_DOOR_ARRAY_POINTER -- a typo inherited from base MiniGL's header
+ * -- so glGetPointerv's texcoord query can be named by its GL name. An alias
+ * rather than a rename, so the member keeps its position and value and the
+ * old spelling still compiles. */
 #define GL_TEXTURE_COORD_ARRAY_POINTER GL_TEXTURE_DOOR_ARRAY_POINTER
 
-#define GL_COLOR_BUFFER_BIT 0x00000001
-#define GL_DEPTH_BUFFER_BIT 0x00000002
+/* ==========================================================================
+ * LEGAL GL 1.1 CAPABILITIES THIS DRIVER DOES NOT IMPLEMENT.
+ *
+ * glIsEnabled answers GL_FALSE for every one of these and records NO error,
+ * because GL says querying an unimplemented capability is valid and the answer
+ * is false -- a conformant save-and-restore helper queries everything it might
+ * touch, and an error there is fatal to a client that asserts on glGetError
+ * (Heretic II does). glEnable/glDisable still refuse them.
+ *
+ * APPENDED, per the rule above, and every one carries its REAL OpenGL value for
+ * the same reason GL_TEXTURE0_ARB and the texgen four do: a client with its own
+ * GL headers passes the real number across the boundary. None collides with the
+ * auto-numbered members, which end at 240, nor with any name already here --
+ * both checked rather than assumed.
+ *
+ * The values were obtained by mapping value -> name out of TWO real GL headers
+ * (the amiga-gcc toolchain's and MESA's) and requiring them to agree on all 37,
+ * never by writing a name from memory. 0x0BF1 carries both spellings because
+ * the real headers do: GL 1.0's GL_LOGIC_OP and GL 1.1's GL_INDEX_LOGIC_OP.
+ *
+ * Until 2026-10-03 the driver matched these as bare hex in a switch, because
+ * this header was frozen and could not name them. See glIsEnabled (others.c).
+ */
+#define GL_LINE_SMOOTH 0x0B20
+#define GL_LINE_STIPPLE 0x0B24
+#define GL_LINE_STIPPLE_PATTERN 0x0B25
+#define GL_LINE_STIPPLE_REPEAT 0x0B26
+#define GL_POLYGON_SMOOTH 0x0B41
+#define GL_POLYGON_STIPPLE 0x0B42
+#define GL_COLOR_MATERIAL_FACE 0x0B55
+#define GL_COLOR_MATERIAL_PARAMETER 0x0B56
+#define GL_COLOR_MATERIAL 0x0B57
+#define GL_COLOR_SUM 0x8458
+#define GL_NORMALIZE 0x0BA1
+#define GL_STENCIL_TEST 0x0B90
+#define GL_STENCIL_INDEX 0x1901
+#define GL_LOGIC_OP 0x0BF1
+#define GL_INDEX_LOGIC_OP 0x0BF1
+#define GL_COLOR_LOGIC_OP 0x0BF2
+#define GL_TEXTURE_BINDING_2D 0x8069
+#define GL_TEXTURE_GEN_R 0x0C62
+#define GL_TEXTURE_GEN_Q 0x0C63
+#define GL_AUTO_NORMAL 0x0D80
+#define GL_TEXTURE_1D 0x0DE0
+#define GL_CLIP_PLANE0 0x3000
+#define GL_CLIP_PLANE1 0x3001
+#define GL_CLIP_PLANE2 0x3002
+#define GL_CLIP_PLANE3 0x3003
+#define GL_CLIP_PLANE4 0x3004
+#define GL_CLIP_PLANE5 0x3005
+/* Evaluators, absent entirely. */
+#define GL_MAP1_COLOR_4 0x0D90
+#define GL_MAP1_INDEX 0x0D91
+#define GL_MAP1_NORMAL 0x0D92
+#define GL_MAP1_TEXTURE_COORD_1 0x0D93
+#define GL_MAP1_TEXTURE_COORD_2 0x0D94
+#define GL_MAP1_TEXTURE_COORD_3 0x0D95
+#define GL_MAP1_TEXTURE_COORD_4 0x0D96
+#define GL_MAP1_VERTEX_3 0x0D97
+#define GL_MAP1_VERTEX_4 0x0D98
+#define GL_MAP2_COLOR_4 0x0DB0
+#define GL_MAP2_INDEX 0x0DB1
+#define GL_MAP2_NORMAL 0x0DB2
+#define GL_MAP2_TEXTURE_COORD_1 0x0DB3
+#define GL_MAP2_TEXTURE_COORD_2 0x0DB4
+#define GL_MAP2_TEXTURE_COORD_3 0x0DB5
+#define GL_MAP2_TEXTURE_COORD_4 0x0DB6
+#define GL_MAP2_VERTEX_3 0x0DB7
+#define GL_MAP2_VERTEX_4 0x0DB8
+
+/* OpenGL's own values. These are a MASK, so a program that passes
+ * GL's 0x4000 while the driver tests 0x1 gets a glClear that silently
+ * does nothing -- nothing fails, the frame is simply not cleared. */
+#define GL_COLOR_BUFFER_BIT 0x00004000
+#define GL_DEPTH_BUFFER_BIT 0x00000100
+#define GL_STENCIL_BUFFER_BIT 0x00000400
+#define GL_CURRENT_BIT 0x00000001
+#define GL_POINT_BIT 0x00000002
+#define GL_LINE_BIT 0x00000004
+#define GL_POLYGON_BIT 0x00000008
+#define GL_POLYGON_STIPPLE_BIT 0x00000010
+#define GL_PIXEL_MODE_BIT 0x00000020
+#define GL_LIGHTING_BIT 0x00000040
+#define GL_FOG_BIT 0x00000080
+#define GL_ACCUM_BUFFER_BIT 0x00000200
+#define GL_VIEWPORT_BIT 0x00000800
+#define GL_TRANSFORM_BIT 0x00001000
+#define GL_ENABLE_BIT 0x00002000
+#define GL_HINT_BIT 0x00008000
+#define GL_EVAL_BIT 0x00010000
+#define GL_LIST_BIT 0x00020000
+#define GL_TEXTURE_BIT 0x00040000
+#define GL_SCISSOR_BIT 0x00080000
+#define GL_ALL_ATTRIB_BITS 0x000FFFFF
+#define GL_LOGIC_OP_MODE 0x0BF0
+#define GL_MAX_ATTRIB_STACK_DEPTH 0x0D35
+#define GL_ATTRIB_STACK_DEPTH 0x0BB0
 
 #define GL_TRUE 1
 #define GL_FALSE 0
@@ -455,11 +672,9 @@ extern "C"
         GLFlagError records an error for glGetError when `c` is true, keeping
         the first one until glGetError reads it, as GL specifies.
 
-        Since 2026-09-13 (GL_NOERRORCHECK no longer defined in config.h) it
-        neither returns nor prints. Base MiniGL's version did both, but its
-        return was compiled out here for years, so every call site stops
-        explicitly -- several in functions that return a value -- and a game
-        repeating a refused call every frame must not flood kprintf.
+        Unlike base MiniGL's version it neither returns nor prints: every call
+        site stops explicitly -- some in functions that return a value -- and a
+        game repeating a refused call every frame must not flood kprintf.
 */
 #ifndef GL_NOERRORCHECK
 #define GLFlagError(context, c, err)                       \
@@ -472,6 +687,12 @@ extern "C"
 #define GLFlagError(context, c, err)
 #endif
 
+    /*
+            Prototypes and appropriate defines
+            These are derived from the OpenGL manpages
+            Some defines are duplicated with EXT suffix, to be compatible.
+    */
+
     void GLActiveTextureARB(GLcontext context, GLenum unit);
     void GLMultiTexCoord2fARB(GLcontext context, GLenum unit, GLfloat s, GLfloat t);
     void GLMultiTexCoord2fvARB(GLcontext context, GLenum unit, GLfloat *v);
@@ -480,36 +701,21 @@ extern "C"
     void MGLDrawMultitexBuffer(GLcontext context, GLenum BSrc, GLenum BDst, GLenum TexEnv);
 
     /*
-     * Phase L (glquake full build/link): mglq3-specific extensions, not in
-     * the original base MiniGL -- glquake calls the bare mglSetPointer()/
-     * mglClearPointer() macros directly (gl_vidamiga.c, menu.c). See
-     * context.c's own MGLSetPointer/MGLClearPointer comment for the
-     * implementation (thin wrappers around vid_Pointer/vid_DeletePointer,
-     * already existed internally).
+     * mglq3's extensions, not in base MiniGL, called through the
+     * mglSetPointer()/mglClearPointer() macros. Thin wrappers around
+     * vid_Pointer/vid_DeletePointer -- see context.c.
      */
     void MGLSetPointer(GLcontext context);
     void MGLClearPointer(GLcontext context);
 
-    /* Eleven prototypes below were commented out while their gl* macros stayed
-     * live, so a call compiled and then failed to link on an internal GL* name --
-     * glGetPointerv's prototype was live too, so it compiled without so much as a
-     * warning. All eleven are implemented as of 2026-09-12 (GL 1.1 audit item 10):
-     * GLAreTexturesResident, GLEdgeFlag, GLEdgeFlagPointer, GLEdgeFlagv,
-     * GLGetDoublev, GLGetPointerv, GLIndexi, GLIndexiv, GLIndexPointer,
-     * GLPrioritizeTextures and GLReadBuffer. GLEdgeFlagPointer takes GL 1.1's
-     * `const GLvoid *`, not the `const GLboolean *` of the old commented line:
-     * GLboolean is 4 bytes in this header, so that parameter would draw an
-     * incompatible-pointer warning for a real GL one-byte boolean array. */
     void GLAlphaFunc(GLcontext context, GLenum func, GLclampf ref);
     GLboolean GLAreTexturesResident(GLcontext context, GLsizei n, const GLuint *textures, GLboolean *residences);
     void GLArrayElement(GLcontext context, GLint i);
     void GLBegin(GLcontext context, GLenum mode);
     void GLBindTexture(GLcontext context, GLenum target, GLuint texture);
     void GLBlendFunc(GLcontext context, GLenum sfactor, GLenum dfactor);
-    /* Added 2026-09-08. BlendCfg() always took independent colour/alpha triples,
-     * so these are pass-through, not new hardware paths. A non-ADD equation
-     * forces the draw onto hardware blend -- every software blend shader hardcodes
-     * ADD math; see gl_EmitCullBlendState. */
+    /* BlendCfg() takes independent colour/alpha triples, so these are
+     * pass-through, not new hardware paths. */
     void GLBlendEquation(GLcontext context, GLenum mode);
     void GLBlendFuncSeparate(GLcontext context, GLenum srcRGB, GLenum dstRGB,
                              GLenum srcAlpha, GLenum dstAlpha);
@@ -523,7 +729,6 @@ extern "C"
     void GLColor4fv(GLcontext context, GLfloat *v);
     void GLColor4ub(GLcontext context, GLubyte red, GLubyte green, GLubyte blue, GLubyte alhpa);
     void GLColor4ubv(GLcontext context, GLubyte *v);
-    // void        GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
     void GLColorTable(GLcontext context, GLenum target, GLenum internalformat, GLint width, GLenum format, GLenum type, GLvoid *data);
     void GLCullFace(GLcontext context, GLenum mode);
     void GLDeleteTextures(GLcontext context, GLsizei n, const GLuint *textures);
@@ -531,10 +736,11 @@ extern "C"
     void GLDepthMask(GLcontext context, GLboolean flag);
     void GLDepthRange(GLcontext context, GLclampd n, GLclampd f);
     void GLDisableClientState(GLcontext context, GLenum cap);
-    // void        GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count);
     void GLDrawBuffer(GLcontext context, GLenum mode);
-    // void        GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GLvoid *indices);
     void GLEdgeFlag(GLcontext context, GLboolean flag);
+    /* GL 1.1's `const GLvoid *`, not `const GLboolean *`: GLboolean is 4 bytes
+     * in this header, so that parameter would draw an incompatible-pointer
+     * warning for a real GL one-byte boolean array. */
     void GLEdgeFlagPointer(GLcontext context, GLsizei stride, const GLvoid *pointer);
     void GLEdgeFlagv(GLcontext context, const GLboolean *flag);
     void GLEnableClientState(GLcontext context, GLenum cap);
@@ -560,11 +766,7 @@ extern "C"
     void GLIndexi(GLcontext context, GLint c);
     void GLIndexiv(GLcontext context, const GLint *c);
     void GLIndexPointer(GLcontext context, GLenum type, GLsizei stride, const GLvoid *pointer);
-    // void        GLInterleavedArrays(GLcontext context, GLenum format, GLsizei stride, const GLvoid *pointer);
     GLboolean GLIsEnabled(GLcontext context, GLenum cap);
-    /* Implemented 2026-09-08. The prototype was commented out while the
-     * glIsTexture() macro below stayed live, so any caller compiled but failed to
-     * link on an undefined GLIsTexture -- worse than an honest omission. */
     GLboolean GLIsTexture(GLcontext context, GLuint texture);
     void GLLoadIdentity(GLcontext context);
     void GLLoadMatrixd(GLcontext context, const GLdouble *m);
@@ -573,6 +775,7 @@ extern "C"
     void GLMultMatrixd(GLcontext context, const GLdouble *m);
     void GLMultMatrixf(GLcontext context, const GLfloat *m);
     void GLNormal3f(GLcontext context, GLfloat x, GLfloat y, GLfloat z);
+    void GLNormal3fv(GLcontext context, GLfloat *n);
     void GLOrtho(GLcontext context, GLdouble left, GLdouble right, GLdouble bottom, GLdouble top, GLdouble zNear, GLdouble zFar);
     void GLPixelStorei(GLcontext context, GLenum pname, GLint param);
     void GLPolygonMode(GLcontext context, GLenum face, GLenum mode);
@@ -580,6 +783,7 @@ extern "C"
     // surgeon:
     void GLPointSize(GLcontext context, GLfloat size);
     void GLLineWidth(GLcontext context, GLfloat width);
+    void GLLineStipple(GLcontext context, GLint factor, GLushort pattern);
 
     void GLPopMatrix(GLcontext context);
     void GLPrioritizeTextures(GLcontext context, GLsizei n, const GLuint *textures, const GLclampf *priorities);
@@ -613,9 +817,15 @@ extern "C"
     void GLTexCoord2fv(GLcontext context, GLfloat *v);
     void GLTexCoord4f(GLcontext context, GLfloat s, GLfloat t, GLfloat r, GLfloat q);
     void GLTexCoord4fv(GLcontext context, GLfloat *v);
-    // void        GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
     void GLTexEnvi(GLcontext context, GLenum target, GLenum pname, GLint param);
     void GLTexEnvfv(GLcontext context, GLenum target, GLenum pname, const GLfloat *params);
+    void GLGetTexParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    void GLGetTexEnviv(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    void GLGetTexEnvfv(GLcontext context, GLenum target, GLenum pname, GLfloat *params);
+    void GLGetTexGeniv(GLcontext context, GLenum coord, GLenum pname, GLint *params);
+    void GLGetTexGenfv(GLcontext context, GLenum coord, GLenum pname, GLfloat *params);
+    void GLGetTexLevelParameteriv(GLcontext context, GLenum target, GLint level, GLenum pname, GLint *params);
+    void GLGetTexImage(GLcontext context, GLenum target, GLint level, GLenum format, GLenum type, GLvoid *pixels);
     void GLTexGeni(GLcontext context, GLenum coord, GLenum mode, GLenum map);
     void GLCopyTexSubImage2D(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
     void GLCopyTexImage2D(GLcontext context, GLenum target, GLint level, GLenum internalformat, GLint x, GLint y, GLsizei width, GLsizei height, GLint border);
@@ -632,7 +842,6 @@ extern "C"
     void GLVertex3fv(GLcontext context, GLfloat *v);
     void GLVertex2fv(GLcontext context, GLfloat *v);
 
-    // void        GLVertexPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
     void GLViewport(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei height);
 
     void GLLockArrays(GLcontext context, GLuint first, GLsizei count);
@@ -643,20 +852,18 @@ extern "C"
 /* GL_EXT_shared_texture_palette's target for glColorTableEXT. REAL SPEC VALUE
  * (0x81FB), deliberately a #define rather than a member of the enum above:
  * external GL clients pass the genuine value across the API boundary, and this
- * header's enum is positionally numbered. Getting that wrong is exactly the
- * GL_TEXTURE0_ARB bug documented near GL_COLOR_TABLE -- it corrupted memory on
- * every multitexture call until the values were re-anchored. */
+ * header's enum is positionally numbered -- the same reason GL_TEXTURE0_ARB
+ * carries its real value. */
 #define GL_SHARED_TEXTURE_PALETTE_EXT 0x81FB
 
-/* glBlendEquation modes, added 2026-09-08. REAL SPEC VALUES, and #defines
- * rather than members of the enum above for exactly the reason spelled out
- * for GL_SHARED_TEXTURE_PALETTE_EXT: that enum is positionally numbered and
- * alphabetically ordered, so inserting GL_FUNC_ADD into it would renumber
- * every member after it -- silently changing GL_SRC_ALPHA's value for any
- * client already compiled against the old header while minigl.library kept
- * the new one. All five map onto real V3D blend modes (V3D_BLEND_MODE_ADD/
- * SUB/RSUB/MIN/MAX); the hardware also has MUL/SCREEN/DARKEN/LIGHTEN, which
- * core GL has no way to name. */
+/* glBlendEquation modes. REAL SPEC VALUES, and #defines rather than members
+ * of the enum above: that enum is positionally numbered and alphabetically
+ * ordered, so inserting GL_FUNC_ADD into it would renumber every member after
+ * it -- silently changing GL_SRC_ALPHA's value for any client already
+ * compiled against the old header while the library kept the new one. All
+ * five map onto real V3D blend modes (V3D_BLEND_MODE_ADD/SUB/RSUB/MIN/MAX);
+ * the hardware also has MUL/SCREEN/DARKEN/LIGHTEN, which core GL has no way
+ * to name. */
 #define GL_FUNC_ADD 0x8006
 #define GL_MIN 0x8007
 #define GL_MAX 0x8008
@@ -664,11 +871,12 @@ extern "C"
 #define GL_FUNC_SUBTRACT 0x800A
 #define GL_FUNC_REVERSE_SUBTRACT 0x800B
 
-    void mglChoosePixelDepth(int depth); /* SCREEN bits-per-pixel */
+    void mglChoosePixelDepth(int depth); /* SCREEN bits-per-pixel; accepted and ignored -- the screen opens at the display mode's own depth (context.c) */
 /* Z-BUFFER precision in bits -- NOT the screen depth above. 32 = D32F
  * (default), 16 = D16. Call before MGLCreateContext; the Z buffer is sized
  * from this at context init. Any other value is treated as 32. D16 is a
- * measured downgrade -- see the implementation comment in gl/src/context.c. */
+ * downgrade, offered for callers who want the memory back -- see the
+ * implementation comment in gl/src/context.c. */
 #define MGL_ZBUFFER_32F 32
 #define MGL_ZBUFFER_16 16
     void mglChooseZBufferDepth(int bits);
@@ -691,7 +899,10 @@ extern "C"
     void mglProhibitAlphaFallback(GLboolean flag);
     void mglProhibitMipMapping(GLboolean flag);
     void mglProposeCloseDesktop(GLboolean closeme);
-    void MGLResizeContext(GLcontext context, GLsizei width, GLsizei height);
+    /* GL_TRUE when the display was reopened at the new size. GL_FALSE means the
+     * reopen FAILED and the display is now closed -- textures and GL state are
+     * kept, so a retry at a size that fits recovers. */
+    GLboolean MGLResizeContext(GLcontext context, GLsizei width, GLsizei height);
     void MGLSetState(GLcontext context, GLenum cap, GLboolean state);
     void MGLSpecialFunc(GLcontext context, SpecialHandlerFn s);
     void MGLSwitchBuffer(GLcontext context, int bufnr);
@@ -714,21 +925,247 @@ extern "C"
     void GLULookAt(GLfloat ex, GLfloat ey, GLfloat ez, GLfloat cx, GLfloat cy, GLfloat cz, GLfloat ux, GLfloat uy, GLfloat uz);
     void GLUPerspective(GLfloat fovy, GLfloat aspect, GLfloat znear, GLfloat zfar);
 
+/*
+ * GLU constants, as #define and not as members of the enum above. That is not a
+ * style choice: this header's enum is POSITIONAL over most of its length, so a
+ * name added to it takes the next implicit value and every name after an
+ * insertion point shifts -- which breaks every archive already built against the
+ * old numbering. A #define cannot disturb it. GLU's own values are used, all of
+ * them well clear of any GL enum.
+ */
+#define GLU_SMOOTH 100000
+#define GLU_FLAT 100001
+#define GLU_NONE 100002
+
+#define GLU_POINT 100010
+#define GLU_LINE 100011
+#define GLU_FILL 100012
+#define GLU_SILHOUETTE 100013
+
+#define GLU_OUTSIDE 100020
+#define GLU_INSIDE 100021
+
+#define GLU_VERSION 100800
+#define GLU_EXTENSIONS 100801
+#define GLU_INVALID_ENUM 100900
+#define GLU_INVALID_VALUE 100901
+#define GLU_OUT_OF_MEMORY 100902
+/* The remaining two GLU error codes, for completeness: gluErrorString names
+ * them and a caller switching on the callback's argument should be able to. */
+#define GLU_INCOMPATIBLE_GL_VERSION 100903
+#define GLU_INVALID_OPERATION 100904
+
+/* gluQuadricCallback's `which`. GLU defines exactly one callback for a quadric
+ * and this is it (glu.h:97). */
+#define GLU_ERROR 100103
+
+/*
+ * GL_CURRENT_NORMAL, GL's own value. A #define and not an enum member for the
+ * same reason as the GLU constants above: the enum in this header is positional
+ * over most of its length, so a bare name appended to it takes the next implicit
+ * value and shifts everything after any insertion point, breaking archives
+ * already built against the old numbering.
+ */
+#define GL_CURRENT_NORMAL 0x0B02
+
+    /*
+     * Quadric object. Opaque to the application, which only passes the pointer back
+     * in; the struct itself is private to glu.c.
+     */
+    typedef struct GLUquadricObj_t GLUquadricObj;
+    typedef GLUquadricObj GLUquadric;
+
+    /*
+     * gluQuadricCallback's function argument, DELIBERATELY UNPROTOTYPED, which is
+     * what GLU does: its `_GLUfuncptr` is `void (*)()` (glu.h), so an application
+     * passing its own `void f(GLenum)` -- the shape every GLU example uses -- needs
+     * no cast. A concrete `void (*)(GLint)` here would make the normal usage warn.
+     * Named MGLUfuncptr rather than _GLUfuncptr so that a client including a real
+     * glu.h as well does not hit a duplicate typedef.
+     */
+    typedef void (*MGLUfuncptr)();
+
+    GLint GLUBuild2DMipmaps(GLcontext context, GLenum target, GLint internalFormat, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *data);
+    GLint GLUScaleImage(GLcontext context, GLenum format, GLint wIn, GLint hIn, GLenum typeIn, const GLvoid *dataIn, GLint wOut, GLint hOut, GLenum typeOut, GLvoid *dataOut);
+    void GLUOrtho2D(GLcontext context, GLdouble left, GLdouble right, GLdouble bottom, GLdouble top);
+    GLint GLUProject(GLcontext context, GLdouble objX, GLdouble objY, GLdouble objZ, const GLdouble *model, const GLdouble *proj, const GLint *viewport, GLdouble *winX, GLdouble *winY, GLdouble *winZ);
+    GLint GLUUnProject(GLcontext context, GLdouble winX, GLdouble winY, GLdouble winZ, const GLdouble *model, const GLdouble *proj, const GLint *viewport, GLdouble *objX, GLdouble *objY, GLdouble *objZ);
+    void GLUPickMatrix(GLcontext context, GLdouble x, GLdouble y, GLdouble width, GLdouble height, const GLint *viewport);
+    const GLubyte *GLUGetString(GLenum name);
+    const GLubyte *GLUErrorString(GLenum errCode);
+
+    GLUquadricObj *GLUNewQuadric(void);
+    void GLUDeleteQuadric(GLUquadricObj *q);
+    void GLUQuadricNormals(GLUquadricObj *q, GLenum normals);
+    void GLUQuadricTexture(GLUquadricObj *q, GLboolean textureCoords);
+    void GLUQuadricDrawStyle(GLUquadricObj *q, GLenum drawStyle);
+    void GLUQuadricOrientation(GLUquadricObj *q, GLenum orientation);
+    void GLUQuadricCallback(GLUquadricObj *q, GLenum which, MGLUfuncptr fn);
+    void GLUCylinder(GLUquadricObj *q, GLdouble base, GLdouble top, GLdouble height, GLint slices, GLint stacks);
+    void GLUSphere(GLUquadricObj *q, GLdouble radius, GLint slices, GLint stacks);
+    void GLUDisk(GLUquadricObj *q, GLdouble inner, GLdouble outer, GLint slices, GLint loops);
+
+/* ==========================================================================
+ * DISPLAY LISTS
+ *
+ * A list here is a CAPTURED VERTEX BATCH, not a recorded command stream. What
+ * glNewList..glEndList keeps is the contents of the vertex and normal buffers
+ * that the enclosed glBegin/glEnd blocks produced, plus the primitive and the
+ * draw function chosen for each; glCallList replays a batch by pointing the
+ * context's buffers at the captured arrays and running the ordinary GLEnd path.
+ *
+ * MESA does the same thing -- its OPCODE_VERTEX_LIST holds vertices, not one
+ * command node per glVertex call -- and the reason is measurable here rather
+ * than stylistic: glxsglut's scene03 list is a single glBegin(GL_QUADS) block of
+ * 127*127*4 = 64,516 vertices. A command stream would replay 64,516 glVertex3f
+ * calls every frame. The batch design replays none, and reuses d_DrawQuads'
+ * existing 4-slot flat-colour batching untouched.
+ *
+ * Two things a caller must know, because they are consequences of the design
+ * rather than oversights:
+ *
+ *   - CAPACITY. The capture can only hold what the vertex buffer held, so a
+ *     block larger than VertexBufferSize is truncated at capture time exactly as
+ *     it would be when drawn directly. scene03's 64,516 needs
+ *     mglChooseVertexBufferSize before MGLInit; at the 256-entry default the
+ *     list records 256 vertices and no error distinguishes that from success.
+ *
+ *   - NOT BAKED. Nothing is pre-transformed. Texture coordinates generated by
+ *     GL_SPHERE_MAP texgen come from the modelview in force at REPLAY time, and
+ *     the current colour likewise, so a list drawn under a rotating modelview
+ *     still animates. Baking would have broken exactly that: scene06's ship is
+ *     sphere-mapped and rotates every frame.
+ * ========================================================================== */
+
+/*
+ * GL_COMPILE / GL_COMPILE_AND_EXECUTE with GL's own values, as #defines and not
+ * enum members -- the same hazard the GLU constants above avoid. The big enum in
+ * this header is positional over most of its length, so a bare name appended to
+ * it takes the next implicit value: appending here would land on 0x0BA6..0x0BA8
+ * and collide with GL_TEXTURE_MATRIX, and inserting earlier would shift every
+ * member after the insertion point and break archives already built.
+ */
+#define GL_COMPILE 0x1300
+#define GL_COMPILE_AND_EXECUTE 0x1301
+#define GL_LIST_BASE 0x0B32
+#define GL_LIST_INDEX 0x0B33
+#define GL_LIST_MODE 0x0B30
+
+    /* Internal: GLEnd calls this to capture a block while a list is being compiled.
+     * Declared here rather than in a private header because gl.h is the only header
+     * vertexbuffer_min.c and dlist.c share. Returns GL_TRUE when GLEnd must NOT draw. */
+    GLboolean dl_CaptureBatch(GLcontext context);
+
+    GLuint GLGenLists(GLcontext context, GLsizei range);
+    void GLDeleteLists(GLcontext context, GLuint list, GLsizei range);
+    GLboolean GLIsList(GLcontext context, GLuint list);
+    void GLNewList(GLcontext context, GLuint list, GLenum mode);
+    void GLEndList(GLcontext context);
+    void GLCallList(GLcontext context, GLuint list);
+
+/* ==========================================================================
+ * LIGHTING
+ *
+ * GL 1.1 fixed-function lighting. On the classic mglQ3 backend the lit colour
+ * is computed per vertex on the CPU into the same Gouraud colour every draw
+ * carries: eye-space position and normal per submitted vertex, one specialised
+ * loop per light kind (directional, positional, attenuated, spot), front and
+ * back materials kept apart. GL_LIGHT_MODEL_TWO_SIDE emits the back faces in a
+ * second pass with the back lit colours, and
+ * GL_SEPARATE_SPECULAR_COLOR emits the specular term in an additive pass.
+ * GL_COLOR_MATERIAL, GL_NORMALIZE and GL_RESCALE_NORMAL are all honoured.
+ * ========================================================================== */
+
+/*
+ * The lighting tokens with GL's own values, as #defines and not enum members --
+ * the same hazard GL_COMPILE and the GLU constants above avoid. The big enum in
+ * this header is positional up to GL_LINE_WIDTH, so a bare name appended to it
+ * takes the next implicit value: nine bare names would land on 0x0BA6..0x0BA8
+ * and the third would collide with GL_TEXTURE_MATRIX -- and that third name is
+ * GL_LIGHT1, which is the light every one of glxsglut's glLightfv calls names.
+ *
+ * Do not be alarmed by 0x4000 appearing twice in this header: the other one is
+ * GLROT_011, a bit in the matrix-flags family (GLROT_* above), which is not a
+ * GLenum token and is never compared against one.
+ *
+ * GL_FRONT, GL_BACK and GL_FRONT_AND_BACK are NOT here -- they are already
+ * positional members of the enum above. GLMaterial* therefore accepts both
+ * those positional values and GL's real 0x0404/0x0405/0x0408, exactly as
+ * GL_SPHERE_MAP is accepted in both spellings (see draw.c's
+ * MGL_SPHERE_MAP_SPEC). The positional members stop at 240, so the two
+ * numberings cannot collide.
+ */
+#define GL_LIGHTING 0x0B50
+#define GL_LIGHT_MODEL_LOCAL_VIEWER 0x0B51
+#define GL_LIGHT_MODEL_TWO_SIDE 0x0B52
+#define GL_LIGHT_MODEL_AMBIENT 0x0B53
+#define GL_LIGHT_MODEL_COLOR_CONTROL 0x81F8
+#define GL_SINGLE_COLOR 0x81F9
+#define GL_SEPARATE_SPECULAR_COLOR 0x81FA
+#define GL_MAX_LIGHTS 0x0D31
+#define GL_RESCALE_NORMAL 0x803A
+
+#define GL_LIGHT0 0x4000
+#define GL_LIGHT1 0x4001
+#define GL_LIGHT2 0x4002
+#define GL_LIGHT3 0x4003
+#define GL_LIGHT4 0x4004
+#define GL_LIGHT5 0x4005
+#define GL_LIGHT6 0x4006
+#define GL_LIGHT7 0x4007
+
+#define GL_AMBIENT 0x1200
+#define GL_DIFFUSE 0x1201
+#define GL_SPECULAR 0x1202
+#define GL_POSITION 0x1203
+#define GL_SPOT_DIRECTION 0x1204
+#define GL_SPOT_EXPONENT 0x1205
+#define GL_SPOT_CUTOFF 0x1206
+#define GL_CONSTANT_ATTENUATION 0x1207
+#define GL_LINEAR_ATTENUATION 0x1208
+#define GL_QUADRATIC_ATTENUATION 0x1209
+
+#define GL_EMISSION 0x1600
+#define GL_SHININESS 0x1601
+#define GL_AMBIENT_AND_DIFFUSE 0x1602
+
+    void GLLightf(GLcontext context, GLenum light, GLenum pname, GLfloat param);
+    void GLLightfv(GLcontext context, GLenum light, GLenum pname, const GLfloat *params);
+    void GLMaterialf(GLcontext context, GLenum face, GLenum pname, GLfloat param);
+    void GLMaterialfv(GLcontext context, GLenum face, GLenum pname, const GLfloat *params);
+    void GLColorMaterial(GLcontext context, GLenum face, GLenum mode);
+    void GLLightModelf(GLcontext context, GLenum pname, GLfloat param);
+    void GLLightModelfv(GLcontext context, GLenum pname, const GLfloat *params);
+    void GLGetLightfv(GLcontext context, GLenum light, GLenum pname, GLfloat *params);
+    void GLGetMaterialfv(GLcontext context, GLenum face, GLenum pname, GLfloat *params);
+
+    /* Internal: rebuild the folded light x material products. Called by the setters
+     * above and by MGLSetState when GL_LIGHTING or a GL_LIGHTi changes; declared
+     * here because gl.h is the only header light.c and context.c share. */
+    void light_Fold(GLcontext context);
+
+    /* Internal: the GL 1.1 lighting defaults, once per context. They live in light.c
+     * beside the code that reads them rather than in context.c's defaults block,
+     * because two of them are easy to get wrong and the reasoning belongs next to
+     * the values -- light 0's defaults differ from lights 1-7, and the default light
+     * is directional. */
+    void light_SetDefaults(GLcontext context);
+
     GLint mglGetSupportedScreenModes(MGLScreenModeCallback CallbackFn);
     void *MGLCreateContextFromID(GLint ID, GLint *w, GLint *h);
     GLboolean MGLLockBack(GLcontext context, MGLLockInfo *info);
 
     /*
      * Render into a window the APPLICATION already opened, instead of the driver
-     * opening its own (2026-09-20). For hosts that own their window -- SDL, or any
-     * AmigaOS program with its own event loop and layout.
+     * opening its own. For hosts that own their window -- any AmigaOS program
+     * with its own event loop and layout.
      *
      * `window` must stay open for the life of the context; the driver never closes
      * it and never unlocks its screen. Size comes from the window's INNER area, so
-     * borders and any gadgets are excluded. Everything after creation behaves
-     * exactly like an ordinary windowed context: the per-frame present is the same
-     * ClipBlit, and MGLDeleteContext frees the off-screen bitmap, rastport and
-     * backend state while leaving the window itself alone.
+     * the borders are excluded. Everything after creation behaves like an
+     * ordinary windowed context: the per-frame present is the same ClipBlit, and
+     * MGLDeleteContext frees the off-screen bitmap, rastport and backend state
+     * while leaving the window itself alone.
      *
      * Returns NULL on failure, like MGLCreateContext.
      *
@@ -740,20 +1177,13 @@ extern "C"
      * `IntuitionBase = NULL` (init.c), and proto/intuition.h's inline stubs load
      * that global into A6 and jsr off it. A host resolving CloseWindow through the
      * driver's base is therefore calling through a null pointer, on a call it has
-     * every reason to think is safe. Found by milestone_l52_context_from_window
-     * build 1, where it read as a driver teardown bug until the log showed both
-     * contexts had already been deleted cleanly.
-     *
-     * Declared here as a PROTOTYPE, deliberately nowhere near gl.h's enum: that
-     * enum is sequential and auto-numbered, its integers cross the library
-     * boundary, and inserting into it would silently renumber every later value for
-     * any client compiled against an older header.
+     * every reason to think is safe.
      */
     void *MGLCreateContextFromWindow(struct Window *window);
 
     /*
      * Render into a bitmap the APPLICATION owns, and presume nothing about how it
-     * reaches the screen (2026-09-20).
+     * reaches the screen.
      *
      * The difference from MGLCreateContextFromWindow is WHO PRESENTS.
      * MGLCreateContextFromWindow allocates its own off-screen bitmap and ClipBlits
@@ -770,14 +1200,13 @@ extern "C"
      * REQUIREMENTS on `bitmap`: FOUR BYTES PER PIXEL, and CGX-lockable
      * (LockBitMapTags must yield a base address and bytes-per-row). V3D writes
      * RGBA8 directly and this driver has no format-conversion step, so a 16-bit
-     * bitmap renders garbage rather than failing cleanly. Both are checked and the
-     * call refused. AllocBitMap(w, h, 32, BMF_MINPLANES|BMF_DISPLAYABLE, friend) is
-     * what the driver allocates for itself and is what to pass.
+     * bitmap would render garbage rather than fail cleanly. Both are checked and
+     * the call refused. AllocBitMap(w, h, 32, BMF_MINPLANES|BMF_DISPLAYABLE, friend)
+     * is what the driver allocates for itself and is what to pass.
      *
      * Note this is a BYTES-PER-PIXEL requirement, not a depth one. A truecolour
-     * bitmap reports GetBitMapAttr(BMA_DEPTH) == 24 on CGX -- the eighth byte is
-     * alpha, and alpha is not depth -- so "32 bits deep" is the wrong thing to ask
-     * for and the wrong thing to test. The check uses bytes-per-row instead.
+     * bitmap reports GetBitMapAttr(BMA_DEPTH) == 24 on CGX -- alpha is not
+     * depth -- so the check tests bytes-per-row, not depth.
      *
      * The bitmap must outlive the context, and the driver never frees it. Size is
      * taken from the bitmap itself.
@@ -785,8 +1214,8 @@ extern "C"
      * Returns NULL on failure. The MGLTerm shutdown-order note above applies here
      * too if the host uses the driver's IntuitionBase.
      *
-     * NOTE this is NEW API with no precedent -- unlike MGLCreateContextFromWindow,
-     * which matches V18's name and signature, nothing existing expects it.
+     * This is MiniGLV3D's own API, which no existing MiniGL program expects;
+     * MGLCreateContextFromWindow, by contrast, keeps MiniGL V18's name.
      */
     void *MGLCreateContextFromBitMap(struct BitMap *bitmap);
 
@@ -796,24 +1225,178 @@ extern "C"
     void GLTexCoordPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
     void GLColorPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
     void GLVertexPointer(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
+    void GLNormalPointer(GLcontext context, GLenum type, GLsizei stride, const GLvoid *pointer);
+
+/*
+ * THE GL ERROR CODES CARRY OPENGL'S OWN VALUES, as #defines and NOT as members
+ * of the alphabetical enum above. An enumerator there would be auto-numbered, so
+ * glGetError would answer e.g. 0x58 where a real GL header says 0x0500, and any
+ * program comparing against that header's value would get the wrong answer.
+ *
+ * They are #defines for the same reason GL_NORMAL_ARRAY below is: that enum is
+ * auto-numbered, so giving these six explicit values in place would have shifted
+ * every token after them and broken the values baked into already-compiled
+ * clients. Their enum slots are kept as GL_reserved_was_* placeholders instead,
+ * which holds the numbering of everything else exactly where it was.
+ *
+ * GL_NO_ERROR stays an enumerator: it is explicitly 0 up there, which is already
+ * OpenGL's value, so nothing needed to move.
+ */
+#define GL_INVALID_ENUM 0x0500
+#define GL_INVALID_VALUE 0x0501
+#define GL_INVALID_OPERATION 0x0502
+#define GL_STACK_OVERFLOW 0x0503
+#define GL_STACK_UNDERFLOW 0x0504
+#define GL_OUT_OF_MEMORY 0x0505
+
+/*
+ * POLYGON MODES. GL_FILL is already an enumerator above; GL_POINT and GL_LINE
+ * were simply absent, so an application could not name them at all and
+ * glPolygonMode had nothing to be given but GL_FILL. They are #defines carrying
+ * OpenGL's own values for the reason the error codes above are: adding them to
+ * that auto-numbered enum would shift every token after them and break the
+ * values compiled into existing clients. GL_FILL keeps its enumerator value --
+ * the three only have to be distinct, and these two are far above anything the
+ * enum reaches.
+ */
+#define GL_POINT 0x1B00
+#define GL_LINE 0x1B01
+
+/*
+ * Vertex-array normals, carrying OpenGL's own values like everything else
+ * here. glNormalPointer is dispatched to library clients, so without these a
+ * client could call it and then have no way to name the array to
+ * glEnableClientState -- the entry point reachable, the feature not.
+ */
+#define GL_NORMAL_ARRAY 0x8075
+#define GL_NORMAL_ARRAY_TYPE 0x807E
+#define GL_NORMAL_ARRAY_STRIDE 0x807F
+#define GL_NORMAL_ARRAY_POINTER 0x808F
 
     void GLDrawElements(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GLvoid *indices);
+    void GLDrawElementsBaseVertex(GLcontext context, GLenum mode, GLsizei count, GLenum type, const GLvoid *indices, GLint basevertex);
+    void GLInsertEventMarkerEXT(GLcontext context, GLsizei length, const GLchar *marker);
+    void GLPushGroupMarkerEXT(GLcontext context, GLsizei length, const GLchar *marker);
+    void GLPopGroupMarkerEXT(GLcontext context);
+    void GLGenVertexArrays(GLcontext context, GLsizei n, GLuint *ids);
+    GLboolean GLIsVertexArray(GLcontext context, GLuint id);
+    void GLBindVertexArray(GLcontext context, GLuint id);
+    void GLDeleteVertexArrays(GLcontext context, GLsizei n, const GLuint *ids);
+    void GLClipControlEXT(GLcontext context, GLenum origin, GLenum depth);
+    void GLStencilFunc(GLcontext context, GLenum func, GLint ref, GLuint mask);
+    void GLStencilMask(GLcontext context, GLuint mask);
+    void GLStencilOp(GLcontext context, GLenum fail, GLenum zfail, GLenum zpass);
+    void GLClearStencil(GLcontext context, GLint s);
+    ULONG MGLSetTexChromaBounds(GLcontext context, GLuint texture, ULONG rgba_lower, ULONG rgba_upper, ULONG mode);
+    void GLLogicOp(GLcontext context, GLenum opcode);
+    void GLRectf(GLcontext context, GLfloat x1, GLfloat y1, GLfloat x2, GLfloat y2);
+    void GLTexImage1D(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLint border, GLenum format, GLenum type, const GLvoid *pixels);
+    void GLPushAttrib(GLcontext context, GLbitfield mask);
+    void GLPopAttrib(GLcontext context);
+    void GLEdgeFlag(GLcontext context, GLboolean flag);
+    void GLEdgeFlagv(GLcontext context, const GLboolean *flag);
+    void GLEdgeFlagPointer(GLcontext context, GLsizei stride, const GLvoid *pointer);
+    void GLRasterPos4f(GLcontext context, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+    void GLPixelZoom(GLcontext context, GLfloat xfactor, GLfloat yfactor);
+    void GLDrawPixels(GLcontext context, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels);
+    void GLCopyPixels(GLcontext context, GLint x, GLint y, GLsizei width, GLsizei height, GLenum type);
+    void GLBitmap(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, const GLubyte *bitmap);
     void GLDrawArrays(GLcontext context, GLenum mode, GLint first, GLsizei count);
     void GLMultiDrawArrays(GLcontext context, GLenum mode, const GLint *first, const GLsizei *count, GLsizei primcount);
+    void GLMultiDrawElements(GLcontext context, GLenum mode, const GLsizei *count, GLenum type, const GLvoid *const *indices, GLsizei primcount);
 
     /*
-    ** These macros define the OpenGL compatibility macros. If you don't want them,
-    ** define USE_MGLAPI before including this file.
+    ** The OpenGL compatibility macros. Each expands to the GL* entry point with the
+    ** current context threaded through, so a client dereferences NOTHING of
+    ** GLcontext -- the struct's layout is the library's business alone, and
+    ** structSize guards the one thing a client does depend on, the dispatch table.
+    **
+    ** THERE IS NO SECOND PATH HERE. A USE_MGLAPI alternative that inlined the hot
+    ** entry points into the caller would be a compatibility surface no build
+    ** compiles, so nothing would keep it honest -- and its glArrayElement must
+    ** carry both the UsedArrayElement flag and the texcoord snapshot, either of
+    ** which fails silently: the first loses the geometry outright, the second
+    ** stamps a whole strip with one corner's texcoord. Every GLcontext change
+    ** would have to reason about it.
+    **
+    ** THE SWITCH ITSELF IS STILL LOAD-BEARING, which the removal above missed:
+    ** <libraries/minigl_dispatch.h> defines USE_MGLAPI around its own includes and
+    ** restores it afterwards, so that these macros are suppressed and its dispatch
+    ** wrappers define the gl* names instead. A library client must not get
+    ** GLFoo(mini_CurrentContext, ...) -- that compiles this driver's context layout
+    ** into the client. <mgl/glut.h> has guarded its glut* block that way all along;
+    ** this file did not, which is the reason the client copy of it had to be a FORK
+    ** and then drifted out of parity. Guarded now, so the client header is a
+    ** verbatim copy of this one.
     */
 
-#ifdef USE_MGLAPI
-#include "mgl/minigl.h"
+/* Buffer objects (GL_ARB_vertex_buffer_object, GL 1.5). Token values are GL's own */
+#ifndef GL_ARRAY_BUFFER
+#define GL_BUFFER_SIZE 0x8764
+#define GL_BUFFER_USAGE 0x8765
+#define GL_ARRAY_BUFFER 0x8892
+#define GL_ELEMENT_ARRAY_BUFFER 0x8893
+#define GL_ARRAY_BUFFER_BINDING 0x8894
+#define GL_ELEMENT_ARRAY_BUFFER_BINDING 0x8895
+#define GL_READ_ONLY 0x88B8
+#define GL_WRITE_ONLY 0x88B9
+#define GL_READ_WRITE 0x88BA
+#define GL_BUFFER_ACCESS 0x88BB
+#define GL_BUFFER_MAPPED 0x88BC
+#define GL_STREAM_DRAW 0x88E0
+#define GL_STREAM_READ 0x88E1
+#define GL_STREAM_COPY 0x88E2
+#define GL_STATIC_DRAW 0x88E4
+#define GL_STATIC_READ 0x88E5
+#define GL_STATIC_COPY 0x88E6
+#define GL_DYNAMIC_DRAW 0x88E8
+#define GL_DYNAMIC_READ 0x88E9
+#define GL_DYNAMIC_COPY 0x88EA
+#define GL_ARRAY_BUFFER_ARB GL_ARRAY_BUFFER
+#define GL_ELEMENT_ARRAY_BUFFER_ARB GL_ELEMENT_ARRAY_BUFFER
+#define GL_ARRAY_BUFFER_BINDING_ARB GL_ARRAY_BUFFER_BINDING
+#define GL_ELEMENT_ARRAY_BUFFER_BINDING_ARB GL_ELEMENT_ARRAY_BUFFER_BINDING
+#define GL_BUFFER_SIZE_ARB GL_BUFFER_SIZE
+#define GL_BUFFER_USAGE_ARB GL_BUFFER_USAGE
+#define GL_BUFFER_ACCESS_ARB GL_BUFFER_ACCESS
+#define GL_BUFFER_MAPPED_ARB GL_BUFFER_MAPPED
+#define GL_READ_ONLY_ARB GL_READ_ONLY
+#define GL_WRITE_ONLY_ARB GL_WRITE_ONLY
+#define GL_READ_WRITE_ARB GL_READ_WRITE
+#define GL_STREAM_DRAW_ARB GL_STREAM_DRAW
+#define GL_STREAM_READ_ARB GL_STREAM_READ
+#define GL_STREAM_COPY_ARB GL_STREAM_COPY
+#define GL_STATIC_DRAW_ARB GL_STATIC_DRAW
+#define GL_STATIC_READ_ARB GL_STATIC_READ
+#define GL_STATIC_COPY_ARB GL_STATIC_COPY
+#define GL_DYNAMIC_DRAW_ARB GL_DYNAMIC_DRAW
+#define GL_DYNAMIC_READ_ARB GL_DYNAMIC_READ
+#define GL_DYNAMIC_COPY_ARB GL_DYNAMIC_COPY
+#endif
 
-#else
+    void GLGenBuffers(GLcontext context, GLsizei n, GLuint *buffers);
+    void GLDeleteBuffers(GLcontext context, GLsizei n, const GLuint *buffers);
+    GLboolean GLIsBuffer(GLcontext context, GLuint buffer);
+    void GLBindBuffer(GLcontext context, GLenum target, GLuint buffer);
+    void GLBufferData(GLcontext context, GLenum target, GLsizeiptr size, const GLvoid *data, GLenum usage);
+    void GLBufferSubData(GLcontext context, GLenum target, GLintptr offset, GLsizeiptr size, const GLvoid *data);
+    void GLGetBufferParameteriv(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    GLvoid *GLMapBuffer(GLcontext context, GLenum target, GLenum access);
+    GLboolean GLUnmapBuffer(GLcontext context, GLenum target);
+
+#ifndef USE_MGLAPI
 
 #define glActiveTextureARB(unit) GLActiveTextureARB(mini_CurrentContext, unit)
 
 #define glClientActiveTextureARB(unit) GLClientActiveTextureARB(mini_CurrentContext, unit)
+
+/* The unsuffixed spellings multitexture took core in GL 1.3. Aliases onto the
+ * same entry points, so they need no dispatch slot of their own -- the driver
+ * side is one function either way. <libraries/minigl_dispatch.h> repeats them
+ * for a library client, because this block is hidden when USE_MGLAPI is set. */
+#define glActiveTexture(unit) GLActiveTextureARB(mini_CurrentContext, unit)
+
+#define glClientActiveTexture(unit) GLClientActiveTextureARB(mini_CurrentContext, unit)
 
 #define glMultiTexCoord2fARB(a, u, v) GLMultiTexCoord2fARB(mini_CurrentContext, a, u, v)
 
@@ -890,9 +1473,52 @@ extern "C"
 
 #define glMultiDrawArrays(mode, first, count, primcount) GLMultiDrawArrays(mini_CurrentContext, mode, first, count, primcount)
 
+#define glMultiDrawElements(mode, count, type, indices, primcount) GLMultiDrawElements(mini_CurrentContext, mode, count, type, indices, primcount)
+
 #define glDrawBuffer(mode) GLDrawBuffer(mini_CurrentContext, mode)
 
 #define glDrawElements(mode, count, type, indices) GLDrawElements(mini_CurrentContext, mode, count, type, indices)
+
+#define glDrawElementsBaseVertex(mode, count, type, indices, basevertex) GLDrawElementsBaseVertex(mini_CurrentContext, mode, count, type, indices, basevertex)
+
+#define glInsertEventMarkerEXT(length, marker) GLInsertEventMarkerEXT(mini_CurrentContext, length, marker)
+
+#define glPushGroupMarkerEXT(length, marker) GLPushGroupMarkerEXT(mini_CurrentContext, length, marker)
+
+#define glPopGroupMarkerEXT() GLPopGroupMarkerEXT(mini_CurrentContext)
+
+#define glGenVertexArrays(n, ids) GLGenVertexArrays(mini_CurrentContext, n, ids)
+
+#define glIsVertexArray(id) GLIsVertexArray(mini_CurrentContext, id)
+
+#define glBindVertexArray(id) GLBindVertexArray(mini_CurrentContext, id)
+
+#define glDeleteVertexArrays(n, ids) GLDeleteVertexArrays(mini_CurrentContext, n, ids)
+
+#define glClipControlEXT(origin, depth) GLClipControlEXT(mini_CurrentContext, origin, depth)
+
+#define glStencilFunc(func, ref, mask) GLStencilFunc(mini_CurrentContext, func, ref, mask)
+
+#define glStencilMask(mask) GLStencilMask(mini_CurrentContext, mask)
+
+#define glStencilOp(fail, zfail, zpass) GLStencilOp(mini_CurrentContext, fail, zfail, zpass)
+
+#define glClearStencil(s) GLClearStencil(mini_CurrentContext, s)
+
+#define mglSetTexChromaBounds(texture, lo, hi, mode) MGLSetTexChromaBounds(mini_CurrentContext, texture, lo, hi, mode)
+
+#define glLogicOp(op) GLLogicOp(mini_CurrentContext, op)
+
+#define glRectf(x1, y1, x2, y2) GLRectf(mini_CurrentContext, x1, y1, x2, y2)
+#define glRecti(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+#define glRectd(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+#define glRects(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+
+#define glTexImage1D(target, level, internal, width, border, format, type, pixels) GLTexImage1D(mini_CurrentContext, target, level, internal, width, border, format, type, pixels)
+
+#define glPushAttrib(mask) GLPushAttrib(mini_CurrentContext, mask)
+
+#define glPopAttrib() GLPopAttrib(mini_CurrentContext)
 
 #define glEdgeFlag(flag) GLEdgeFlag(mini_CurrentContext, flag)
 
@@ -919,7 +1545,7 @@ extern "C"
 
 #define glGetError() GLGetError(mini_CurrentContext)
 
-#define glGetBooleanv(pname, params) GLGetBooleanv(mini_CurrentContext, pname, params);
+#define glGetBooleanv(pname, params) GLGetBooleanv(mini_CurrentContext, pname, params)
 
 #define glGetDoublev(pname, params) GLGetDoublev(mini_CurrentContext, pname, params)
 
@@ -937,8 +1563,6 @@ extern "C"
 
 #define glIndexi(c) GLIndexi(mini_CurrentContext, c)
 
-/* Was GLIndexfv -- a function that exists in no MiniGL, handed an int pointer.
- * Inherited from base MiniGL's header; corrected 2026-09-12 with the function. */
 #define glIndexiv(c) GLIndexiv(mini_CurrentContext, c)
 
 #define glIndexPointer(type, stride, pointer) GLIndexPointer(mini_CurrentContext, type, stride, pointer)
@@ -976,6 +1600,8 @@ extern "C"
 #define glPointSize(s) GLPointSize(mini_CurrentContext, s)
 
 #define glLineWidth(w) GLLineWidth(mini_CurrentContext, w)
+
+#define glLineStipple(factor, pattern) GLLineStipple(mini_CurrentContext, factor, pattern)
 
 #define glPushMatrix() GLPushMatrix(mini_CurrentContext)
 
@@ -1033,8 +1659,8 @@ extern "C"
 
 #define glVertex2i(x, y) GLVertex2f(mini_CurrentContext, (GLfloat)x, (GLfloat)y)
 
-#define glVertex4fv(v) GLVertex4fv(mini_CurrentContext, v);
-#define glVertex3fv(v) GLVertex3fv(mini_CurrentContext, v);
+#define glVertex4fv(v) GLVertex4fv(mini_CurrentContext, v)
+#define glVertex3fv(v) GLVertex3fv(mini_CurrentContext, v)
 #define glVertex2fv(v) GLVertex2fv(mini_CurrentContext, v)
 
 #define glVertexPointer(size, type, stride, pointer) GLVertexPointer(mini_CurrentContext, size, type, stride, pointer)
@@ -1045,10 +1671,6 @@ extern "C"
 
 #define glLockArrays(f, c) GLLockArrays(mini_CurrentContext, f, c)
 #define glUnlockArrays() GLUnlockArrays(mini_CurrentContext)
-
-/*
-#define mglCreateContext(offx, offy, w, h) mini_CurrentContext = MGLCreateContext(offx, offy, w,h)
-*/
 
 // Olivier Fabre
 #define mglCreateContext(offx, offy, w, h) (mini_CurrentContext = MGLCreateContext(offx, offy, w, h))
@@ -1080,6 +1702,8 @@ extern "C"
 
 #define glNormal3f(x, y, z) GLNormal3f(mini_CurrentContext, x, y, z)
 
+#define glNormal3fv(v) GLNormal3fv(mini_CurrentContext, v)
+
 #define glcopTexEnvi(target, pname, param) GLTexEnvi(mini_CurrentContext, target, pname, param)
 
 #define glTexEnvf(target, pname, param) GLTexEnvi(mini_CurrentContext, target, pname, (GLint)param)
@@ -1088,7 +1712,16 @@ extern "C"
 
 #define glTexEnviv(target, pname, param) GLTexEnvi(mini_CurrentContext, target, pname, *(param))
 
+/* A four-float entry point of its own: GL_TEXTURE_ENV_COLOR cannot be carried
+ * by the integer spelling, and GL_BLEND needs that colour. */
 #define glTexEnvfv(target, pname, param) GLTexEnvfv(mini_CurrentContext, target, pname, param)
+#define glGetTexParameteriv(target, pname, param) GLGetTexParameteriv(mini_CurrentContext, target, pname, param)
+#define glGetTexEnviv(target, pname, param) GLGetTexEnviv(mini_CurrentContext, target, pname, param)
+#define glGetTexEnvfv(target, pname, param) GLGetTexEnvfv(mini_CurrentContext, target, pname, param)
+#define glGetTexGeniv(coord, pname, param) GLGetTexGeniv(mini_CurrentContext, coord, pname, param)
+#define glGetTexGenfv(coord, pname, param) GLGetTexGenfv(mini_CurrentContext, coord, pname, param)
+#define glGetTexLevelParameteriv(target, level, pname, param) GLGetTexLevelParameteriv(mini_CurrentContext, target, level, pname, param)
+#define glGetTexImage(target, level, format, type, pixels) GLGetTexImage(mini_CurrentContext, target, level, format, type, pixels)
 
 #define glTexParameteri(target, pname, param) GLTexParameteri(mini_CurrentContext, target, pname, param)
 
@@ -1109,14 +1742,11 @@ extern "C"
 #define mglCreateContextFromID(ID, w, h) MGLCreateContextFromID(ID, w, h)
 /* Assigns mini_CurrentContext, matching mglCreateContext above -- without that
  * the caller gets a context back and every later gl* call still goes to
- * whichever one was current before. (2026-09-20) */
+ * whichever one was current before. */
 #define mglCreateContextFromWindow(win) (mini_CurrentContext = MGLCreateContextFromWindow(win))
 #define mglCreateContextFromBitMap(bm) (mini_CurrentContext = MGLCreateContextFromBitMap(bm))
 
 #define mglLockBack(info) MGLLockBack(mini_CurrentContext, info)
-
-// #define glEnableClientState(state) GLEnableClientState(mini_CurrentContext, state)
-// #define glDisableClientState(state) GLDisableClientState(mini_CurrentContext, state)
 
 #define glTexCoordPointer(size, type, stride, pointer) GLTexCoordPointer(mini_CurrentContext, size, type, stride, pointer)
 
@@ -1124,7 +1754,50 @@ extern "C"
 
 #define glVertexPointer(size, type, stride, pointer) GLVertexPointer(mini_CurrentContext, size, type, stride, pointer)
 
+#define glNormalPointer(type, stride, pointer) GLNormalPointer(mini_CurrentContext, type, stride, pointer)
+
 #define glDrawElements(mode, count, type, indices) GLDrawElements(mini_CurrentContext, mode, count, type, indices)
+
+#define glDrawElementsBaseVertex(mode, count, type, indices, basevertex) GLDrawElementsBaseVertex(mini_CurrentContext, mode, count, type, indices, basevertex)
+
+#define glInsertEventMarkerEXT(length, marker) GLInsertEventMarkerEXT(mini_CurrentContext, length, marker)
+
+#define glPushGroupMarkerEXT(length, marker) GLPushGroupMarkerEXT(mini_CurrentContext, length, marker)
+
+#define glPopGroupMarkerEXT() GLPopGroupMarkerEXT(mini_CurrentContext)
+
+#define glGenVertexArrays(n, ids) GLGenVertexArrays(mini_CurrentContext, n, ids)
+
+#define glIsVertexArray(id) GLIsVertexArray(mini_CurrentContext, id)
+
+#define glBindVertexArray(id) GLBindVertexArray(mini_CurrentContext, id)
+
+#define glDeleteVertexArrays(n, ids) GLDeleteVertexArrays(mini_CurrentContext, n, ids)
+
+#define glClipControlEXT(origin, depth) GLClipControlEXT(mini_CurrentContext, origin, depth)
+
+#define glStencilFunc(func, ref, mask) GLStencilFunc(mini_CurrentContext, func, ref, mask)
+
+#define glStencilMask(mask) GLStencilMask(mini_CurrentContext, mask)
+
+#define glStencilOp(fail, zfail, zpass) GLStencilOp(mini_CurrentContext, fail, zfail, zpass)
+
+#define glClearStencil(s) GLClearStencil(mini_CurrentContext, s)
+
+#define mglSetTexChromaBounds(texture, lo, hi, mode) MGLSetTexChromaBounds(mini_CurrentContext, texture, lo, hi, mode)
+
+#define glLogicOp(op) GLLogicOp(mini_CurrentContext, op)
+
+#define glRectf(x1, y1, x2, y2) GLRectf(mini_CurrentContext, x1, y1, x2, y2)
+#define glRecti(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+#define glRectd(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+#define glRects(x1, y1, x2, y2) GLRectf(mini_CurrentContext, (GLfloat)(x1), (GLfloat)(y1), (GLfloat)(x2), (GLfloat)(y2))
+
+#define glTexImage1D(target, level, internal, width, border, format, type, pixels) GLTexImage1D(mini_CurrentContext, target, level, internal, width, border, format, type, pixels)
+
+#define glPushAttrib(mask) GLPushAttrib(mini_CurrentContext, mask)
+
+#define glPopAttrib() GLPopAttrib(mini_CurrentContext)
 
 #define glDrawArrays(mode, first, count) GLDrawArrays(mini_CurrentContext, mode, first, count)
 
@@ -1148,10 +1821,149 @@ extern "C"
 #define mglPrintMatrixStack(mode) MGLPrintMatrixStack(mini_CurrentContext, mode)
 #endif
 
-#define gluLookAt(ex, ey, ez, cx, cy, cz, ux, uy, uz) GLULookAt(ex, ey, ez, cx, cy, cz, ux, uy, uz);
-#define gluPerspective(fovy, aspect, znear, zfar) GLUPerspective(fovy, aspect, znear, zfar);
+/*
+ * No trailing semicolon in either body. A function-like macro that ends in one
+ * expands `if (c) gluPerspective(...); else ...` into
+ * `if (c) GLUPerspective(...);; else ...`, where the empty statement leaves the
+ * else with no matching if -- the compiler reports "expected '}' before 'else'"
+ * at the call site and the whole translation unit fails. Every other macro in
+ * this header already omits it; these two were the exception.
+ *
+ * Callers are unaffected: they write their own semicolon, so the expansion is
+ * the same single statement it always produced.
+ */
+#define gluLookAt(ex, ey, ez, cx, cy, cz, ux, uy, uz) GLULookAt(ex, ey, ez, cx, cy, cz, ux, uy, uz)
+#define gluPerspective(fovy, aspect, znear, zfar) GLUPerspective(fovy, aspect, znear, zfar)
 
-#endif // USE_MGLAPI not defined
+/*
+ * glTexCoord2d. GL defines both the float and the double form; this context
+ * carries the float one, so the double form is a narrowing cast and nothing
+ * more. A macro rather than a function so it costs no call, and there is no
+ * rounding question because float-to-float narrowing is not float-to-int.
+ */
+#define glTexCoord2d(s, t) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t))
+
+/*
+ * THE REMAINING GL 1.1 SPELLINGS of glTexCoord and glVertex. GL names every
+ * combination of 1-4 components and d/f/i/s, each with a vector form; this
+ * header carried five and seven of them, so a program written against standard
+ * GL headers failed to compile rather than failing at run time.
+ *
+ * Pure aliases onto entry points that already exist, which is why they need no
+ * dispatch slot: 1-component texcoords default t to 0, 3-component ones pass r
+ * and the driver drops it, 2-component vertices go to the 2f entry point and
+ * 3-component ones default w to 1. Vector forms expand elementwise, there being
+ * no GL*4dv entry point to call.
+ *
+ * Generated rather than typed, and every one of them is called once by
+ * D:\tmp\alias_probe\probe_spellings.c on both linkages -- 44 macros here and
+ * 44 more in <libraries/minigl_dispatch.h> cannot be checked by eye.
+ */
+#define glTexCoord1d(s) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), 0.f)
+#define glTexCoord1dv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], 0.f)
+#define glTexCoord1f(s) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), 0.f)
+#define glTexCoord1fv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], 0.f)
+#define glTexCoord1i(s) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), 0.f)
+#define glTexCoord1iv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], 0.f)
+#define glTexCoord1s(s) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), 0.f)
+#define glTexCoord1sv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], 0.f)
+#define glTexCoord2dv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glTexCoord2i(s, t) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t))
+#define glTexCoord2iv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glTexCoord2s(s, t) GLTexCoord2f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t))
+#define glTexCoord2sv(v) GLTexCoord2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glTexCoord3d(s, t, r) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#define glTexCoord3dv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glTexCoord3f(s, t, r) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#define glTexCoord3fv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glTexCoord3i(s, t, r) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#define glTexCoord3iv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glTexCoord3s(s, t, r) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#define glTexCoord3sv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glTexCoord4d(s, t, r, q) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#define glTexCoord4dv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#define glTexCoord4i(s, t, r, q) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#define glTexCoord4iv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#define glTexCoord4s(s, t, r, q) GLTexCoord4f(mini_CurrentContext, (GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#define glTexCoord4sv(v) GLTexCoord4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+
+#define glVertex2d(x, y) GLVertex2f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y))
+#define glVertex2dv(v) GLVertex2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glVertex2iv(v) GLVertex2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glVertex2s(x, y) GLVertex2f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y))
+#define glVertex2sv(v) GLVertex2f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1])
+#define glVertex3d(x, y, z) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#define glVertex3dv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glVertex3i(x, y, z) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#define glVertex3iv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glVertex3s(x, y, z) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#define glVertex3sv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#define glVertex4d(x, y, z, w) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glVertex4dv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#define glVertex4i(x, y, z, w) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glVertex4iv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#define glVertex4s(x, y, z, w) GLVertex4f(mini_CurrentContext, (GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glVertex4sv(v) GLVertex4f(mini_CurrentContext, (GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+
+/* The EXT spellings of the compiled-vertex-array lock, which the other EXT
+ * array aliases here already have (glDrawArraysEXT and friends). Same entry
+ * points; EXT_compiled_vertex_array is where these names come from. */
+#define glLockArraysEXT(f, c) GLLockArrays(mini_CurrentContext, f, c)
+#define glUnlockArraysEXT() GLUnlockArrays(mini_CurrentContext)
+
+/*
+ * GLU. gluBuild2DMipmaps takes the context because it saves, forces and
+ * restores the unpack state around the levels it generates; the quadrics make
+ * only public gl calls and need none.
+ */
+#define gluBuild2DMipmaps(target, internalFormat, width, height, format, type, data) GLUBuild2DMipmaps(mini_CurrentContext, target, internalFormat, width, height, format, type, data)
+#define gluScaleImage(format, wIn, hIn, typeIn, dataIn, wOut, hOut, typeOut, dataOut) GLUScaleImage(mini_CurrentContext, format, wIn, hIn, typeIn, dataIn, wOut, hOut, typeOut, dataOut)
+#define gluOrtho2D(left, right, bottom, top) GLUOrtho2D(mini_CurrentContext, left, right, bottom, top)
+#define gluProject(objX, objY, objZ, model, proj, viewport, winX, winY, winZ) GLUProject(mini_CurrentContext, objX, objY, objZ, model, proj, viewport, winX, winY, winZ)
+#define gluUnProject(winX, winY, winZ, model, proj, viewport, objX, objY, objZ) GLUUnProject(mini_CurrentContext, winX, winY, winZ, model, proj, viewport, objX, objY, objZ)
+#define gluPickMatrix(x, y, width, height, viewport) GLUPickMatrix(mini_CurrentContext, x, y, width, height, viewport)
+#define gluGetString(name) GLUGetString(name)
+#define gluErrorString(errCode) GLUErrorString(errCode)
+
+#define gluNewQuadric() GLUNewQuadric()
+#define gluDeleteQuadric(q) GLUDeleteQuadric(q)
+#define gluQuadricNormals(q, normals) GLUQuadricNormals(q, normals)
+#define gluQuadricTexture(q, textureCoords) GLUQuadricTexture(q, textureCoords)
+#define gluQuadricDrawStyle(q, drawStyle) GLUQuadricDrawStyle(q, drawStyle)
+#define gluQuadricOrientation(q, orientation) GLUQuadricOrientation(q, orientation)
+#define gluQuadricCallback(q, which, fn) GLUQuadricCallback(q, which, fn)
+#define gluCylinder(q, base, top, height, slices, stacks) GLUCylinder(q, base, top, height, slices, stacks)
+#define gluSphere(q, radius, slices, stacks) GLUSphere(q, radius, slices, stacks)
+#define gluDisk(q, inner, outer, slices, loops) GLUDisk(q, inner, outer, slices, loops)
+
+/* Display lists. Same context-injecting shape as every other gl* macro here. */
+#define glGenLists(range) GLGenLists(mini_CurrentContext, range)
+#define glDeleteLists(list, range) GLDeleteLists(mini_CurrentContext, list, range)
+#define glIsList(list) GLIsList(mini_CurrentContext, list)
+#define glNewList(list, mode) GLNewList(mini_CurrentContext, list, mode)
+#define glEndList() GLEndList(mini_CurrentContext)
+#define glCallList(list) GLCallList(mini_CurrentContext, list)
+
+/* Lighting. Same context-injecting shape. The i and d spellings go through the
+ * float entry points rather than getting their own: GL defines them as the same
+ * state with a different argument type, and a light or material parameter is a
+ * float everywhere in this driver. */
+#define glLightf(light, pname, param) GLLightf(mini_CurrentContext, light, pname, param)
+#define glLightfv(light, pname, params) GLLightfv(mini_CurrentContext, light, pname, params)
+#define glLighti(light, pname, param) GLLightf(mini_CurrentContext, light, pname, (GLfloat)(param))
+#define glMaterialf(face, pname, param) GLMaterialf(mini_CurrentContext, face, pname, param)
+#define glMaterialfv(face, pname, params) GLMaterialfv(mini_CurrentContext, face, pname, params)
+#define glMateriali(face, pname, param) GLMaterialf(mini_CurrentContext, face, pname, (GLfloat)(param))
+#define glColorMaterial(face, mode) GLColorMaterial(mini_CurrentContext, face, mode)
+#define glLightModelf(pname, param) GLLightModelf(mini_CurrentContext, pname, param)
+#define glLightModelfv(pname, params) GLLightModelfv(mini_CurrentContext, pname, params)
+#define glLightModeli(pname, param) GLLightModelf(mini_CurrentContext, pname, (GLfloat)(param))
+#define glGetLightfv(light, pname, params) GLGetLightfv(mini_CurrentContext, light, pname, params)
+#define glGetMaterialfv(face, pname, params) GLGetMaterialfv(mini_CurrentContext, face, pname, params)
+
+#endif /* USE_MGLAPI not defined -- a library client gets its gl*, glu* and    \
+        * mgl* macros from <libraries/minigl_dispatch.h> instead, the same way \
+        * <mgl/glut.h> hands over its glut* block */
 
 #ifdef __cplusplus
 }

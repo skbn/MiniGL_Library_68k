@@ -8,6 +8,7 @@ static int d_backface(GLcontext context, GLuint a, GLuint b, GLuint d);
 static void d_emit_lloop(GLcontext context, const UWORD *in, GLuint n, GLuint orall, GLboolean final);
 static void d_flatpt(GLcontext context, GLuint s);
 static void d_flatseg(GLcontext context, GLuint a, GLuint b, int byv);
+static void d_flush(GLcontext context, ULONG prim, UWORD *eb, GLuint *epos);
 
 // varied staged colors force one driver color per prim under flat
 static GLuint d_flatvar;
@@ -843,11 +844,50 @@ static void d_projscratch(GLcontext context, GLuint free)
         d_vtos(context, &vb[i]);
 }
 
+// clip a fan and fold its triangles into the emit batch, one draw for all clipped prims
+static void d_clip_batch(GLcontext context, const UWORD *in, GLuint n, ULONG oc, UWORD *eb, GLuint *epos, GLuint cap)
+{
+    UWORD *out;
+    GLuint free;
+    GLuint m;
+    GLuint i;
+
+    if (context->ClipFree + 16 > cap)
+    {
+        d_flush(context, W3D_PRIMITIVE_TRIANGLES, eb, epos);
+
+        context->ClipFree = context->VertexBufferSize;
+    }
+
+    m = cl_ClipIndex(context, in, n, oc, &out, &free);
+
+    if (m < 3)
+        return;
+
+    d_projscratch(context, free);
+
+    if (context->CullFace_State && !context->CullHW && d_backface(context, out[0], out[1], out[2]))
+        return;
+
+    if (*epos + 3 * (m - 2) > cap)
+        d_flush(context, W3D_PRIMITIVE_TRIANGLES, eb, epos);
+
+    for (i = 0; i + 2 < m; i++)
+    {
+        eb[(*epos)++] = out[0];
+        eb[(*epos)++] = out[i + 1];
+        eb[(*epos)++] = out[i + 2];
+    }
+}
+
 // clip one prim and emit what survives, pending batch flushes first
 static void d_clip_emit(GLcontext context, ULONG prim, const UWORD *in, GLuint n, ULONG oc, GLuint prov)
 {
     UWORD *out;
     GLuint free;
+
+    context->ClipFree = context->VertexBufferSize;
+
     GLuint m = cl_ClipIndex(context, in, n, oc, &out, &free);
     GLuint need = 1;
 
@@ -1100,11 +1140,17 @@ static int d_classtri(GLcontext context, GLuint a, GLuint b, GLuint d, int cull,
         if (!(oc & MGL_CLIP_NEGW) && cull && d_backface(context, a, b, d))
             return 1;
 
-        d_flush(context, eprim, eb, epos);
-
         l[0] = (UWORD)a;
         l[1] = (UWORD)b;
         l[2] = (UWORD)d;
+
+        if (cprim == W3D_PRIMITIVE_TRIFAN && eprim == W3D_PRIMITIVE_TRIANGLES && !d_flatvar)
+        {
+            d_clip_batch(context, l, 3, oc, eb, epos, context->VertexBufferSize + MGL_CLIP_SLACK);
+            return 2;
+        }
+
+        d_flush(context, eprim, eb, epos);
 
         d_clip_emit(context, cprim, l, 3, oc, d);
 
@@ -1157,7 +1203,7 @@ static void d_emit_tris(GLcontext context, const UWORD *in, GLuint n, GLuint ora
                                                                                     : W3D_PRIMITIVE_TRIANGLES;
     const ULONG cprim = pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : pmode == GL_LINE ? W3D_PRIMITIVE_LINELOOP
                                                                                     : W3D_PRIMITIVE_TRIFAN;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     const GLuint cap = context->VertexBufferSize + MGL_CLIP_SLACK;
     GLuint epos = 0;
@@ -1230,7 +1276,7 @@ static void d_emit_tstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
                                                                                     : W3D_PRIMITIVE_TRIANGLES;
     const ULONG cprim = pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : pmode == GL_LINE ? W3D_PRIMITIVE_LINELOOP
                                                                                     : W3D_PRIMITIVE_TRIFAN;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
     GLuint next = in ? context->EmitSkip : context->EmitBase;
@@ -1294,7 +1340,7 @@ static void d_emit_fan(GLcontext context, const UWORD *in, GLuint n, GLuint oral
                                                                                     : W3D_PRIMITIVE_TRIANGLES;
     const ULONG cprim = pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : pmode == GL_LINE ? W3D_PRIMITIVE_LINELOOP
                                                                                     : W3D_PRIMITIVE_TRIFAN;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     const GLuint a = idx[0];
     GLuint epos = 0;
@@ -1374,7 +1420,7 @@ static void d_emit_quads(GLcontext context, const UWORD *in, GLuint n, GLuint or
                                                                                     : W3D_PRIMITIVE_TRIANGLES;
     const ULONG cprim = pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : pmode == GL_LINE ? W3D_PRIMITIVE_LINELOOP
                                                                                     : W3D_PRIMITIVE_TRIFAN;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     const GLuint cap = context->VertexBufferSize + MGL_CLIP_SLACK;
     GLuint epos = 0;
@@ -1474,7 +1520,7 @@ static void d_emit_qstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
                                                                                     : W3D_PRIMITIVE_TRIANGLES;
     const ULONG cprim = pmode == GL_POINT ? W3D_PRIMITIVE_POINTS : pmode == GL_LINE ? W3D_PRIMITIVE_LINELOOP
                                                                                     : W3D_PRIMITIVE_TRIFAN;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
     GLuint next = in ? context->EmitSkip : context->EmitBase;
@@ -1635,7 +1681,7 @@ static void d_emit_points(GLcontext context, const UWORD *in, GLuint n, GLuint o
 {
     const MGLVertex *vb = context->VertexBuffer;
     const int byv = context->CurrentPointSize != 1.0f;
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     const GLuint cap = context->VertexBufferSize + MGL_CLIP_SLACK;
     GLuint epos = 0;
@@ -1741,7 +1787,7 @@ static void d_emit_lines(GLcontext context, const UWORD *in, GLuint n, GLuint or
 {
     const ULONG cmask = context->ClipFlags;
     const int byv = d_byv(context);
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
     GLuint i;
@@ -1766,7 +1812,7 @@ static void d_emit_lstrip(GLcontext context, const UWORD *in, GLuint n, GLuint o
 {
     const ULONG cmask = context->ClipFlags;
     const int byv = d_byv(context);
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
     GLuint i;
@@ -1789,7 +1835,7 @@ static void d_emit_lloop(GLcontext context, const UWORD *in, GLuint n, GLuint or
 {
     const ULONG cmask = context->ClipFlags;
     const int byv = d_byv(context);
-    UWORD *eb = context->ClipIdx;
+    UWORD *eb = context->EmitIdx;
     const UWORD *idx = in ? in : context->IdentIdx;
     GLuint epos = 0;
     GLuint i;
@@ -2045,6 +2091,8 @@ static void d_submit(GLcontext context, const UWORD *in, GLuint icount, GLboolea
 
     if (!n)
         return;
+
+    context->ClipFree = context->VertexBufferSize;
 
     const GLboolean cval = context->CombinedValid;
 

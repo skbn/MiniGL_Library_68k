@@ -1,5 +1,12 @@
 #include "mglint.h"
 
+#ifndef GL_UNSIGNED_SHORT_4_4_4_4
+#define GL_UNSIGNED_SHORT_4_4_4_4 0x8033
+#endif
+#ifndef GL_UNSIGNED_SHORT_5_6_5
+#define GL_UNSIGNED_SHORT_5_6_5 0x8363
+#endif
+
 static const ULONG tex_fmtneg[12][4] =
     {
         {0},
@@ -105,7 +112,7 @@ GLenum tex_srcfmt(GLenum format, GLenum type, int *sid, int *bpp)
         return GL_NO_ERROR;
     }
 
-    if (type == MGL_UNSIGNED_SHORT_5_6_5)
+    if (type == MGL_UNSIGNED_SHORT_5_6_5 || type == GL_UNSIGNED_SHORT_5_6_5)
     {
         if (format != GL_RGB)
             return GL_INVALID_OPERATION;
@@ -116,7 +123,7 @@ GLenum tex_srcfmt(GLenum format, GLenum type, int *sid, int *bpp)
         return GL_NO_ERROR;
     }
 
-    if (type == MGL_UNSIGNED_SHORT_4_4_4_4)
+    if (type == MGL_UNSIGNED_SHORT_4_4_4_4 || type == GL_UNSIGNED_SHORT_4_4_4_4)
     {
         if (format != GL_RGBA)
             return GL_INVALID_OPERATION;

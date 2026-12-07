@@ -644,6 +644,7 @@ struct GLcontext_t
      */
 
     UWORD *ClipIdx;      /* clip in/out lists and emit index batch */
+    UWORD *EmitIdx;      /* emit index batch, kept apart from the clip ping-pong buffers */
     UWORD *IdentIdx;     /* identity sequence for unindexed emitters */
     UWORD *IdxBuf;       /* remapped element lists for DrawElements slices */
     GLuint EmitBase;     /* first staged vert still needing transform */
@@ -664,6 +665,7 @@ struct GLcontext_t
     GLuint DirBase;     /* client index feeding the direct vertex window */
     GLuint DirSlot0;    /* first VertexBuffer slot of that window */
     GLuint DirSpan;     /* window length, 0 = transform reads staged slots */
+    GLuint ClipFree;    /* next clip-scratch slot, resets per submit so batched clips keep their verts */
 
     GLubyte ArrVertSize; /* client array element sizes for staging */
     GLubyte ArrColorSize;
@@ -793,7 +795,7 @@ struct GLcontext_t
 
     struct MsgPort *BufferPort;
     struct ScreenBuffer *BufferPending;
-    
+
     GLboolean BufferSafePending;
     GLboolean BufferDispPending;
     GLboolean BufferTargetPending;

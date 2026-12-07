@@ -54,7 +54,7 @@ enum
 
 // geometry pipeline internals
 #define MGL_CLIP_EPS 1e-7f
-#define MGL_CLIP_SLACK 16
+#define MGL_CLIP_SLACK 256
 #define MGL_NORMAL_RESERVE 4
 #define MGL_IDXBUF_MULT 4
 #define MGL_EXTRA_MAX 4

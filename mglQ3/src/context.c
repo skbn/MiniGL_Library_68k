@@ -400,7 +400,7 @@ static GLboolean vid_SwitchBuffer(GLcontext context, int buffer)
     int attempt;
 
     vid_WaitBuffers(context);
-    
+
     WaitBlit();
 
     context->BufferPending = sb;
@@ -799,6 +799,7 @@ GLboolean MGLInitContext(GLcontext context)
     // clip-produced verts live past VertexBufferSize, index lists are two of cap
     context->VertexBuffer = malloc(sizeof(MGLVertex) * (newVertexBufferSize + MGL_CLIP_SLACK));
     context->ClipIdx = malloc(sizeof(UWORD) * 2 * (newVertexBufferSize + MGL_CLIP_SLACK));
+    context->EmitIdx = malloc(sizeof(UWORD) * (newVertexBufferSize + MGL_CLIP_SLACK));
     context->IdentIdx = malloc(sizeof(UWORD) * (newVertexBufferSize + MGL_CLIP_SLACK));
     context->EdgeIdx = malloc(sizeof(UWORD) * 2 * (newVertexBufferSize + MGL_CLIP_SLACK));
     context->IdxBuf = malloc(sizeof(UWORD) * MGL_IDXBUF_MULT * (newVertexBufferSize + MGL_CLIP_SLACK));
@@ -814,13 +815,14 @@ GLboolean MGLInitContext(GLcontext context)
     context->w3dTexMemory = malloc(sizeof(GLubyte *) * newTextureBufferSize);
     context->PaletteData = malloc(MGL_PALETTE_BYTES);
 
-    if (!context->VertexBuffer || !context->ClipIdx || !context->IdentIdx || !context->EdgeIdx || !context->IdxBuf || !context->NormalBuffer || !context->EyeScratch || !context->MeScratch || !context->LitBack || !context->LitSpec || !context->LitSpecB || !context->LitSave || !context->w3dTexBuffer || !context->GeneratedTextures || !context->w3dTexMemory || !context->PaletteData)
+    if (!context->VertexBuffer || !context->ClipIdx || !context->EmitIdx || !context->IdentIdx || !context->EdgeIdx || !context->IdxBuf || !context->NormalBuffer || !context->EyeScratch || !context->MeScratch || !context->LitBack || !context->LitSpec || !context->LitSpecB || !context->LitSave || !context->w3dTexBuffer || !context->GeneratedTextures || !context->w3dTexMemory || !context->PaletteData)
         return GL_FALSE;
 
     for (i = 0; i < newVertexBufferSize + MGL_CLIP_SLACK; i++)
         context->IdentIdx[i] = (UWORD)i;
 
     context->VertexBufferSize = (GLuint)newVertexBufferSize;
+    context->ClipFree = (GLuint)newVertexBufferSize;
     context->VertexBufferPointer = 0;
     context->EmitBase = 0;
     context->StripBase = 0;
@@ -1352,6 +1354,9 @@ void MGLDeleteContext(GLcontext context)
 
     if (context->ClipIdx)
         free(context->ClipIdx);
+
+    if (context->EmitIdx)
+        free(context->EmitIdx);
 
     if (context->IdentIdx)
         free(context->IdentIdx);

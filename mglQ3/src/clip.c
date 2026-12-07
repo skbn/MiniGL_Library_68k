@@ -285,8 +285,12 @@ GLuint cl_ClipIndex(GLcontext context, const UWORD *in, GLuint n, ULONG orc, UWO
     UWORD *lb = la + cap;
     const UWORD *cur = in;
     UWORD *dst = lb;
-    GLuint free = context->VertexBufferSize;
+    GLuint free = context->ClipFree;
     GLuint m = n;
+
+    // stray callers keep the old semantics, verts never land outside the slack window
+    if (free < context->VertexBufferSize || free > cap - 16)
+        free = context->VertexBufferSize;
 
     if (n > cap - 4)
     {
@@ -356,6 +360,7 @@ GLuint cl_ClipIndex(GLcontext context, const UWORD *in, GLuint n, ULONG orc, UWO
 
     *outp = (UWORD *)cur;
     *freep = free;
+    context->ClipFree = free;
 
     return m;
 }
